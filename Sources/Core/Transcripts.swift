@@ -17,6 +17,14 @@ public struct Prompt: Codable, Sendable {
     public var text: String
 }
 
+/// One tool call. `target` is the file for edits, the skill or the subagent type; nil otherwise.
+public struct Call: Codable, Sendable {
+    public var id: String
+    public var date: Date
+    public var name: String
+    public var target: String?
+}
+
 /// Everything extracted from one .jsonl file, plus how far it has been read.
 public struct FileData: Codable, Sendable {
     public var size: UInt64 = 0
@@ -37,6 +45,8 @@ public struct FileData: Codable, Sendable {
     /// What was loaded into the context besides the conversation: group, then item, then characters.
     /// nil only in an index written before this was collected.
     public var context: [String: [String: Int]]?
+    /// nil like `context`: written by an earlier version, so the store reads the file again.
+    public var calls: [Call]?
     /// Skill descriptions found while reading; the store moves them into one shared map.
     public var descriptions: [String: String] = [:]
     public init() {}
@@ -67,6 +77,7 @@ public enum TranscriptParser {
         defer { try? handle.close() }
         try handle.seek(toOffset: data.offset)
         data.context = data.context ?? [:]
+        data.calls = data.calls ?? []
         let subagent = url.path.contains("/subagents/")
         var index = Dictionary(data.replies.enumerated().map { ($1.key, $0) }, uniquingKeysWith: { a, _ in a })
         try forEachLine(handle) { bytes in
@@ -158,6 +169,14 @@ public enum TranscriptParser {
             // shortcut: with parallel calls the first result clears it; a call awaiting permission looks running too.
             if let tool = blocks.last(where: { $0["type"] as? String == "tool_use" })?["name"] as? String { data.runningTool = tool }
             else if done { data.runningTool = nil }
+        }
+        // Each content block is written once, so ids repeat only in copied history; the snapshot drops those.
+        for block in message["content"] as? [[String: Any]] ?? [] where ["tool_use", "server_tool_use"].contains(block["type"] as? String) {
+            guard let id = block["id"] as? String, let name = block["name"] as? String else { continue }
+            let input = block["input"] as? [String: Any]
+            let key = ["Edit": "file_path", "Write": "file_path", "MultiEdit": "file_path", "NotebookEdit": "notebook_path",
+                       "Skill": "skill", "Agent": "subagent_type", "Task": "subagent_type"][name]
+            data.calls?.append(Call(id: id, date: date, name: name, target: key.flatMap { input?[$0] as? String }))
         }
         if let skill = json["attributionSkill"] as? String { data.toolbox.usedSkills.insert(skill) }
         if let server = json["attributionMcpServer"] as? String {

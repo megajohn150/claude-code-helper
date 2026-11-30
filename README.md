@@ -12,6 +12,7 @@ Early version. Not affiliated with Anthropic.
 - **Forecast:** when a limit will be full if you keep the current window's average pace.
 - **Costs:** per project, session, message and model, today, this month and all recorded history, and how that compares with your plan price.
 - **Handoff note:** copies a summary of a session's latest requests, to paste into a fresh one.
+- **Statistics:** one page for everything or for one session (by default the one working now): cost and tokens by model, the share of subagents and the advisor, working time, messages and the most expensive ones, week and month against the previous ones, use of 5-hour windows, Opus against Sonnet and Haiku prices, context size and where messages became expensive, activity by hour and weekday, plugins, skills, connectors and tools with how often each was used, and files changed. Window use and cost per file are approximations from this Mac's logs; tool use and file changes are missing for sessions whose logs were deleted before this page existed.
 - **Report:** the last seven days against the seven before, cost by model, what the same tokens would cost on Sonnet, the dearest sessions, and all-time records.
 - **Open a window now:** starts a cloud task you made yourself, through its API trigger. You paste the trigger address and its token once (see "Open a window now" below). Not yet tried against the real service.
 - **Task after the reset:** write what Claude should do, pick a folder, and copy a request for a one-time task in the Claude app, timed a few minutes after the open window ends. The app runs nothing itself.
@@ -54,12 +55,12 @@ Read on your Mac:
 
 | What | Why |
 |---|---|
-| `~/.claude/projects` | session history: costs, messages, skills, connectors |
+| `~/.claude/projects` | session history: costs, messages, skills, connectors, names of the tools called and paths of the files they edited |
 | `~/.claude` settings, skills and plugins | skill descriptions and plugin state |
 | `~/.claude.json` | plan type and the last saved limit values |
 | Claude desktop app session files | connector names only |
 
-The app keeps an index, including short previews of your prompts, in `~/Library/Application Support/ClaudeCodeHelper`, readable only by your user. Notifications, when switched on, show session titles, which can contain the start of a prompt. With live limits off and no trigger saved, the app sends nothing. It never reads your Claude Code login.
+The app keeps an index, including short previews of your prompts and the paths of edited files, in `~/Library/Application Support/ClaudeCodeHelper`, readable only by your user. Notifications, when switched on, show session titles, which can contain the start of a prompt. With live limits off and no trigger saved, the app sends nothing. It never reads your Claude Code login.
 
 ### Changing your settings
 

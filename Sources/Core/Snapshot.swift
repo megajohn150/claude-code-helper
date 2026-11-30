@@ -8,6 +8,7 @@ public struct Message: Identifiable, Sendable {
     public var replies = 0
     public var context = 0        // largest main-conversation prompt while answering
     public var models: Set<String> = []
+    public var worked: TimeInterval = 0 // time between its log entries, pauses over 10 minutes left out
 }
 
 public struct Session: Identifiable, Sendable {
@@ -26,6 +27,7 @@ public struct Session: Identifiable, Sendable {
     public var toolbox: Toolbox
     public var startContext = 0   // prompt size of the first main-conversation reply
     public var loaded: [String: [String: Int]] = [:] // see FileData.context
+    public var calls: [Call]?     // nil: the log was gone before tool calls were collected
 }
 
 extension Session {
@@ -64,12 +66,24 @@ public struct Project: Identifiable, Sendable {
     public var name: String { id.isEmpty ? "?" : (id as NSString).lastPathComponent }
 }
 
+/// One priced reply. `onSonnet` is the price of the same tokens on Sonnet, never above `cost`.
+public struct Entry: Sendable {
+    public var date: Date
+    public var cost: Double
+    public var model: String
+    public var onSonnet: Double
+    public var session: String
+    public var tokens: Tokens
+    public var sidechain: Bool
+    public var advisor: Bool
+}
+
 /// All derived numbers, computed once per data change.
 public struct Snapshot: Sendable {
     public var sessions: [Session] = []
     public var projects: [Project] = []
-    /// Every priced reply, oldest first. `onSonnet` is the price of the same tokens on Sonnet, never above `cost`.
-    public var timeline: [(date: Date, cost: Double, model: String, onSonnet: Double)] = []
+    /// Every priced reply, oldest first.
+    public var timeline: [Entry] = []
     public var unpricedModels: Set<String> = []
     public var weeklyReset: Date?
     public var installed = Installed()
@@ -115,6 +129,7 @@ public struct Snapshot: Sendable {
             bySession[file.sessionID, default: []].append(file)
         }
         var seen: Set<String> = []
+        var seenCalls: Set<String> = []
         let ordered = bySession.sorted { a, b in
             let first = { (f: [FileData]) in f.compactMap { $0.replies.first?.date }.min() ?? .distantFuture }
             return (first(a.value), a.key) < (first(b.value), b.key)
@@ -128,6 +143,7 @@ public struct Snapshot: Sendable {
             var messages: [Message] = []
             var next = 0
             var costByModel: [String: Double] = [:]
+            var last = Date.distantPast
             for reply in replies {
                 var current: Prompt?
                 while next < prompts.count && prompts[next].date <= reply.date { next += 1 }
@@ -135,13 +151,18 @@ public struct Snapshot: Sendable {
                 let key = current?.key ?? "start-\(id)"
                 if messages.last?.id != key {
                     messages.append(Message(id: key, date: current?.date ?? reply.date, text: current?.text))
+                    last = messages[messages.count - 1].date
                 }
                 let i = messages.count - 1
+                let gap = reply.date.timeIntervalSince(last)
+                if gap <= 600 { messages[i].worked += max(0, gap) }
+                last = reply.date
                 if let cost = reply.cost {
                     messages[i].cost += cost
                     costByModel[reply.model, default: 0] += cost
                     let sonnet = Pricing.cost(model: "claude-sonnet-5-5", tokens: reply.tokens) ?? cost
-                    timeline.append((reply.date, cost, reply.model, min(cost, sonnet)))
+                    timeline.append(Entry(date: reply.date, cost: cost, model: reply.model, onSonnet: min(cost, sonnet), session: id,
+                                          tokens: reply.tokens, sidechain: reply.sidechain, advisor: reply.key.contains("|advisor")))
                 } else {
                     unpricedModels.insert(reply.model)
                 }
@@ -177,6 +198,8 @@ public struct Snapshot: Sendable {
             // The file with the newest main-conversation reply; subagent files have none.
             func spoke(_ part: FileData) -> Date { part.replies.last { !$0.sidechain }?.date ?? .distantPast }
             let runningTool = parts.max { spoke($0) < spoke($1) }?.runningTool
+            let calls = parts.contains { $0.calls != nil }
+                ? parts.flatMap { $0.calls ?? [] }.filter { seenCalls.insert($0.id).inserted } : nil
             sessions.append(Session(
                 id: id, title: title, project: main?.cwd ?? "", start: firstReply.date, end: lastReply.date,
                 cost: costByModel.values.reduce(0, +),
@@ -184,7 +207,7 @@ public struct Snapshot: Sendable {
                 cacheExpires: lifetime.flatMap { life in mainReplies.last.map { $0.date + life } },
                 waitingSince: parts.compactMap(\.waitingSince).max(), runningTool: runningTool,
                 costByModel: costByModel, messages: messages, toolbox: toolbox,
-                startContext: mainReplies.first?.tokens.context ?? 0, loaded: loaded))
+                startContext: mainReplies.first?.tokens.context ?? 0, loaded: loaded, calls: calls))
         }
         sessions.sort { $0.end > $1.end }
         timeline.sort { $0.date < $1.date }

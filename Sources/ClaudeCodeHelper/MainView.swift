@@ -3,11 +3,12 @@ import Core
 import SwiftUI
 
 enum Section: String, CaseIterable, Identifiable {
-    case overview, report, schedule, projects, sessions, toolbox, plugins, settings
+    case overview, statistics, report, schedule, projects, sessions, toolbox, plugins, settings
     var id: String { rawValue }
     var title: String {
         switch self {
         case .overview: "Overview"
+        case .statistics: "Statistics"
         case .report: "Report"
         case .schedule: "Schedule"
         case .projects: "Projects"
@@ -20,6 +21,7 @@ enum Section: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .overview: "gauge.with.needle"
+        case .statistics: "chart.xyaxis.line"
         case .report: "chart.bar"
         case .schedule: "clock"
         case .projects: "folder"
@@ -48,6 +50,7 @@ struct MainView: View {
                 } else {
                     switch section {
                     case .overview: OverviewView()
+                    case .statistics: StatisticsView()
                     case .report: ReportView()
                     case .schedule: ScheduleView()
                     case .projects: ProjectsView { project = $0; section = .sessions }

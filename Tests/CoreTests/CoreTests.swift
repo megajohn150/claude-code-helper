@@ -331,6 +331,13 @@ final class CoreTests: XCTestCase {
                                            desktopURL: home.appendingPathComponent("Library/Application Support/Claude/claude-code-sessions")).refresh(force: true)
         let s = try XCTUnwrap(result)
         if let o = s.sessions.first(where: { $0.id == ProcessInfo.processInfo.environment["CCH_SESSION"] }) { print("ONE", o.cost, o.messages.count, o.start, o.end) }
+        let asked = Date()
+        let stats = s.statistics()
+        XCTAssertEqual(stats.cost, s.totalCost, accuracy: 1e-6)
+        let latest = s.statistics(session: s.sessions[0].id)
+        XCTAssertEqual(latest.cost, s.sessions[0].cost, accuracy: 1e-6)
+        print(String(format: "STATS %.3fs windows %d files %d missing %d one $%.2f", Date().timeIntervalSince(asked), stats.windows.count,
+                     stats.files.count, stats.missingCalls, latest.cost), stats.usage.map { "\($0.title) \($0.used.count)/\($0.available)" })
         let box = s.toolbox(project: nil)
         print("TOOLS skills", box.skills.count, "described", box.skills.filter { s.installed.descriptions[$0] != nil }.count, "used", box.usedSkills.count,
               "plugins", s.installed.plugins.count, "servers", box.servers.values.map { "\($0.name) [\($0.status)\($0.used ? ", used" : "")]" }.sorted())
@@ -610,5 +617,66 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(OpenWindow.load(service: service), trigger)
         OpenWindow.forget(service: service)
         XCTAssertNil(OpenWindow.load(service: service))
+    }
+}
+
+final class StatisticsTests: XCTestCase {
+    func testScopesToolsAndFiles() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).jsonl")
+        defer { try? FileManager.default.removeItem(at: url) }
+        func prompt(_ id: String, _ minute: Int, _ text: String) -> String {
+            #"{"type":"user","sessionId":"s","cwd":"/p","isSidechain":false,"uuid":"\#(id)","timestamp":"2026-11-02T10:\#(minute):00Z","message":{"content":"\#(text)"}}"#
+        }
+        func reply(_ id: String, _ minute: Int, _ model: String, _ blocks: String) -> String {
+            #"{"type":"assistant","sessionId":"s","cwd":"/p","isSidechain":false,"requestId":"\#(id)","timestamp":"2026-11-02T10:\#(minute):00Z","message":{"id":"\#(id)","model":"\#(model)","content":[\#(blocks)],"usage":{"input_tokens":1000000,"iterations":[]}}}"#
+        }
+        func tool(_ id: String, _ name: String, _ input: String = "") -> String {
+            #"{"type":"tool_use","id":"\#(id)","name":"\#(name)","input":{\#(input)}}"#
+        }
+        let lines = [
+            prompt("u1", 10, "first"),
+            reply("a", 12, "claude-opus-5-5", [tool("1", "Edit", #""file_path":"/p/x""#), tool("2", "Write", #""file_path":"/p/y""#),
+                                               tool("3", "Skill", #""skill":"d:look""#), tool("4", "mcp__plugin_d_srv__q")].joined(separator: ",")),
+            prompt("u2", 30, "/d:look"),
+            reply("b", 50, "claude-sonnet-5-5", tool("5", "Edit", #""file_path":"/p/x""#)),
+        ]
+        try Data((lines.joined(separator: "\n") + "\n").utf8).write(to: url)
+        var data = FileData()
+        try TranscriptParser.read(url, into: &data)
+        data.toolbox.skills = ["d:look", "other"]
+        var other = FileData()
+        other.sessionID = "t"
+        other.replies = [Reply(key: "k", date: TranscriptParser.date("2026-11-02T12:00:00Z")!, model: "claude-sonnet-5-5",
+                               tokens: Tokens(input: 1_000_000), fast: false, sidechain: true)]
+        // A resumed copy of the first file must not count its tool calls twice.
+        var copy = data
+        copy.sessionID = "z"
+        let snapshot = Snapshot(files: ["a.jsonl": data, "b.jsonl": other, "c.jsonl": copy])
+        let now = TranscriptParser.date("2026-11-03T00:00:00Z")!
+
+        let all = snapshot.statistics(now: now)
+        XCTAssertEqual(all.cost, snapshot.totalCost, accuracy: 1e-9)
+        XCTAssertEqual(all.cost, 4 + 2 + 2, accuracy: 1e-9)
+        XCTAssertEqual(all.subagentCost, 2, accuracy: 1e-9)
+        XCTAssertEqual([all.sessions, all.messages, all.missingCalls], [2, 3, 1])
+        XCTAssertEqual(all.worked, 120, "the 20 minute wait for the second reply is left out")
+        XCTAssertEqual(all.windows.count, 1)
+
+        let one = snapshot.statistics(session: "s", now: now)
+        XCTAssertEqual(one.cost, 6, accuracy: 1e-9)
+        XCTAssertEqual(one.windows[0].total, 8, accuracy: 1e-9)
+        XCTAssertEqual(one.week.now, 6, accuracy: 1e-9)
+        XCTAssertEqual(one.allWeek.now, 8, accuracy: 1e-9)
+        XCTAssertEqual(one.opusCost, 4, accuracy: 1e-9)
+        XCTAssertEqual(one.opusOnSonnet, 2, accuracy: 1e-9)
+        XCTAssertEqual(one.files.map(\.path), ["/p/x", "/p/y"])
+        XCTAssertEqual(one.files.map(\.cost), [2 + 2, 2])
+        XCTAssertEqual(one.files.map(\.edits), [2, 1])
+        let usage = Dictionary(uniqueKeysWithValues: one.usage.map { ($0.title, $0) })
+        XCTAssertEqual(usage["Skills"]?.used.map(\.count), [2], "one Skill call and one typed command")
+        XCTAssertEqual(usage["Skills"]?.unused, ["other"])
+        XCTAssertEqual(usage["Plugins"]?.used.map(\.count), [3])
+        XCTAssertEqual(usage["Connectors"]?.used.map(\.name), ["plugin_d_srv"])
+        XCTAssertEqual(usage["Tools"]?.used.first?.count, 2)
     }
 }

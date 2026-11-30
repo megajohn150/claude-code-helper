@@ -39,9 +39,10 @@ public actor TranscriptStore {
             guard url.pathExtension == "jsonl", let v = try? url.resourceValues(forKeys: Set(keys)),
                   let size = v.fileSize.map(UInt64.init), let modified = v.contentModificationDate else { continue }
             var data = files[url.path] ?? FileData()
-            if data.size == size && data.modified == modified && data.context != nil { continue }
-            // Rewritten, or indexed before context sizes were collected: read again from the start.
-            if size < data.offset || data.context == nil { data = FileData() }
+            let complete = data.context != nil && data.calls != nil
+            if data.size == size && data.modified == modified && complete { continue }
+            // Rewritten, or indexed before context sizes or tool calls were collected: read again from the start.
+            if size < data.offset || !complete { data = FileData() }
             do { try TranscriptParser.read(url, into: &data) } catch { continue }
             (data.size, data.modified) = (size, modified)
             descriptions.merge(data.descriptions) { _, new in new }
