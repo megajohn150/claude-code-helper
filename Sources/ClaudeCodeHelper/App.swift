@@ -45,9 +45,15 @@ struct MenuBarContent: View {
     }
 
     var body: some View {
-        let symbol = config.icon.symbol ?? (title.isEmpty ? MenuBarConfig.Icon.gauge.symbol : nil)
+        let empty = config.icon == .none && title.isEmpty
+        let symbol = config.icon.symbol ?? (empty ? MenuBarConfig.Icon.gauge.symbol : nil)
         let content = HStack(spacing: 5) {
             if let symbol { Image(systemName: symbol) }
+            else if config.icon == .claude {
+                // Without the Claude app there is no icon to read: the gauge stands in.
+                if let mark = ClaudeMark.image { Image(nsImage: mark).renderingMode(.template).resizable().frame(width: 19, height: 19) }
+                else { Image(systemName: MenuBarConfig.Icon.gauge.symbol ?? "gauge") }
+            }
             if !title.isEmpty { Text(title) }
         }
         .font(.system(size: 13)).foregroundStyle(.black).fixedSize()
@@ -116,4 +122,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             panel.close()
         }
     }
+}
+
+/// Claude's own menu bar icon, read from the installed Claude app at run time, so nothing of it is shipped here.
+enum ClaudeMark {
+    static let image: NSImage? = {
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.anthropic.claudefordesktop"),
+              let file = Bundle(url: app)?.url(forResource: "TrayIconTemplate@3x", withExtension: "png"),
+              let image = NSImage(contentsOf: file) else { return nil }
+        image.isTemplate = true
+        return image
+    }()
 }

@@ -19,7 +19,7 @@ struct MenuBarEditor: View {
             preview
             row("Icon") {
                 Segments(label: "Icon", selection: Binding(get: { config.icon }, set: { value in edit { $0.icon = value } }),
-                         options: [(.none, "None"), (.gauge, "Gauge"), (.bolt, "Bolt"), (.sparkle, "Spark")])
+                         options: [(.none, "None"), (.gauge, "Gauge"), (.bolt, "Bolt"), (.claude, "Claude")])
                     .frame(width: 280)
             }
             row("Between figures") {

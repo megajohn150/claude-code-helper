@@ -26,14 +26,18 @@ public struct MenuBarConfig: Codable, Equatable, Sendable {
     /// Room taken: short, as the figure alone, or with words around it.
     public enum Detail: String, Codable, CaseIterable, Sendable { case short, normal, full }
     public enum Icon: String, Codable, CaseIterable, Sendable {
-        case none, gauge, bolt, sparkle
+        case none, gauge, bolt, claude   // claude is drawn by the app, so it has no symbol
         public var symbol: String? {
             switch self {
-            case .none: nil
             case .gauge: "gauge.with.needle"
             case .bolt: "bolt.fill"
-            case .sparkle: "sparkle"
+            case .none, .claude: nil
             }
+        }
+        // "sparkle" was an icon of an earlier build; it became .claude, and an unknown name must not drop the whole saved bar.
+        public init(from decoder: Decoder) throws {
+            let name = try decoder.singleValueContainer().decode(String.self)
+            self = name == "sparkle" ? .claude : Icon(rawValue: name) ?? .gauge
         }
     }
     public enum Separator: String, Codable, CaseIterable, Sendable {

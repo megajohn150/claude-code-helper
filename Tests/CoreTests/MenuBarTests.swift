@@ -31,3 +31,12 @@ final class MenuBarTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(MenuBarConfig.self, from: JSONEncoder().encode(config)), config)
     }
 }
+
+final class MenuBarIconTests: XCTestCase {
+    func testOldIconNameStillLoads() throws {
+        var config = MenuBarConfig.legacy(percent: true, countdown: false, cost: false)
+        config.icon = .bolt
+        let json = try String(decoding: JSONEncoder().encode(config), as: UTF8.self).replacingOccurrences(of: "\"bolt\"", with: "\"sparkle\"")
+        XCTAssertEqual(try JSONDecoder().decode(MenuBarConfig.self, from: Data(json.utf8)).icon, .claude)
+    }
+}
