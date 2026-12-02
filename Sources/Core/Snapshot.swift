@@ -21,6 +21,7 @@ public struct Session: Identifiable, Sendable {
     public var context: Int       // size of the latest main-conversation prompt
     public var cacheExpires: Date? // when the main conversation's prompt cache runs out
     public var waitingSince: Date?
+    public var asking = false     // the stop is a question or plan, not a finished answer
     public var runningTool: String?
     public var costByModel: [String: Double]
     public var messages: [Message]
@@ -205,7 +206,8 @@ public struct Snapshot: Sendable {
                 cost: costByModel.values.reduce(0, +),
                 context: mainReplies.last?.tokens.context ?? 0,
                 cacheExpires: lifetime.flatMap { life in mainReplies.last.map { $0.date + life } },
-                waitingSince: parts.compactMap(\.waitingSince).max(), runningTool: runningTool,
+                waitingSince: parts.compactMap(\.waitingSince).max(),
+                asking: parts.contains { $0.askedSince != nil && $0.askedSince == $0.waitingSince }, runningTool: runningTool,
                 costByModel: costByModel, messages: messages, toolbox: toolbox,
                 startContext: mainReplies.first?.tokens.context ?? 0, loaded: loaded, calls: calls))
         }

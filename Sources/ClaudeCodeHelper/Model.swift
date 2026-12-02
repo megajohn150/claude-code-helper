@@ -15,6 +15,7 @@ enum Keys {
     static let notifyCache = "notifyCache"
     static let notifyLimits = "notifyLimits"
     static let notifyWaiting = "notifyWaiting"
+    static let notifyReady = "notifyReady"
     static let sessionCost = "notifySessionCost"
     static let sessionContext = "notifySessionContext"
     static let keepAwake = "keepAwake"
@@ -143,7 +144,8 @@ final class AppModel: ObservableObject {
         let switches = Alerts.Switches(session: defaults.bool(forKey: Keys.notifySession), cache: defaults.bool(forKey: Keys.notifyCache),
                                        limits: defaults.bool(forKey: Keys.notifyLimits),
                                        waiting: defaults.bool(forKey: Keys.notifyWaiting), sessionCost: defaults.double(forKey: Keys.sessionCost),
-                                       sessionContext: defaults.integer(forKey: Keys.sessionContext))
+                                       sessionContext: defaults.integer(forKey: Keys.sessionContext),
+                                       ready: defaults.bool(forKey: Keys.notifyReady))
         var alerts = Alerts.due(snapshot, fiveHour: fiveHour, week: week, switches: switches, now: now)
         if defaults.bool(forKey: Keys.notifyMissed) {
             let schedule = Schedule(data: defaults.data(forKey: Keys.schedule))

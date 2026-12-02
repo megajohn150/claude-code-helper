@@ -39,6 +39,8 @@ public struct FileData: Codable, Sendable {
     public var weeklyResets: [Date] = []
     /// When the main conversation last stopped for the user; nil while Claude is working.
     public var waitingSince: Date?
+    /// Set (to the same date) when that stop is a question or plan rather than a finished answer.
+    public var askedSince: Date?
     /// The tool the main conversation called last and has no result from yet.
     public var runningTool: String?
     public var toolbox = Toolbox()
@@ -166,6 +168,7 @@ public enum TranscriptParser {
             let asks = blocks.contains { ["AskUserQuestion", "ExitPlanMode"].contains($0["name"] as? String) }
             let done = message["stop_reason"] as? String == "end_turn" && blocks.contains { $0["type"] as? String == "text" }
             data.waitingSince = asks || done ? date : nil
+            data.askedSince = asks ? date : nil
             // shortcut: with parallel calls the first result clears it; a call awaiting permission looks running too.
             if let tool = blocks.last(where: { $0["type"] as? String == "tool_use" })?["name"] as? String { data.runningTool = tool }
             else if done { data.runningTool = nil }

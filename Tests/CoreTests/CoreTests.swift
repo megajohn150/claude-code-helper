@@ -391,11 +391,18 @@ final class CoreTests: XCTestCase {
         XCTAssertNil(data.runningTool)
 
         let since = try XCTUnwrap(try read(assistant(#"{"type":"text","text":"done"}"#, "end_turn")))
-        let snapshot = Snapshot(files: ["s.jsonl": data])
-        let on = Alerts.Switches(session: false, cache: false, limits: false, waiting: true, sessionCost: 5, sessionContext: 150_000)
+        let on = Alerts.Switches(session: false, cache: false, limits: false, waiting: true, sessionCost: 5, sessionContext: 150_000, ready: true)
         let unknown = LimitWindow(percent: nil, resets: nil, estimated: true)
-        XCTAssertEqual(Alerts.due(snapshot, fiveHour: unknown, week: unknown, switches: on, now: since + 60), [])
-        XCTAssertEqual(Alerts.due(snapshot, fiveHour: unknown, week: unknown, switches: on, now: since + 180).map(\.title), ["Session is waiting for you"])
+        func titles(_ now: Date) -> [String] {
+            Alerts.due(Snapshot(files: ["s.jsonl": data]), fiveHour: unknown, week: unknown, switches: on, now: now).map(\.title)
+        }
+        // A finished answer is announced at once, and not when it is old news; never as "waiting".
+        XCTAssertEqual(titles(since + 5), ["Answer is ready"])
+        XCTAssertEqual(titles(since + 400), [])
+        // A question waits 2 minutes.
+        let asked = try XCTUnwrap(try read(assistant(#"{"type":"tool_use","name":"AskUserQuestion"}"#, "tool_use")))
+        XCTAssertEqual(titles(asked + 60), [])
+        XCTAssertEqual(titles(asked + 180), ["Session is waiting for you"])
     }
 
     func testForecast() {

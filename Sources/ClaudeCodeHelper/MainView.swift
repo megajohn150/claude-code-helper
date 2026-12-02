@@ -454,6 +454,7 @@ struct SettingsView: View {
     @AppStorage(Keys.notifyCache) private var notifyCache = false
     @AppStorage(Keys.notifyLimits) private var notifyLimits = false
     @AppStorage(Keys.notifyWaiting) private var notifyWaiting = false
+    @AppStorage(Keys.notifyReady) private var notifyReady = false
     @AppStorage(Keys.sessionCost) private var sessionCost = 10.0
     @AppStorage(Keys.sessionContext) private var sessionContext = 300_000
     @AppStorage(Keys.keepAwake) private var keepAwake = false
@@ -505,8 +506,13 @@ struct SettingsView: View {
                 .padding(.leading, 22).disabled(!notifySession).opacity(notifySession ? 1 : 0.45)
                 Text("Costs are at API prices.")
                     .font(.callout).foregroundStyle(Theme.secondary)
+                Toggle("Answer is ready", isOn: $notifyReady)
+                Text("As soon as a reply is finished.")
+                    .font(.callout).foregroundStyle(Theme.secondary)
                 Toggle("Session is waiting for your answer", isOn: $notifyWaiting)
-                Text("After 2 minutes. Permission prompts cannot be detected.")
+                Text("A question or a plan, after 2 minutes. Permission prompts cannot be detected.")
+                    .font(.callout).foregroundStyle(Theme.secondary)
+                Text("Neither is sent while the Claude app is in front, or if you have looked at it since the session stopped. Notifications leave the Notification Centre after 5 minutes.")
                     .font(.callout).foregroundStyle(Theme.secondary)
                 Toggle("Prompt cache is about to expire", isOn: $notifyCache)
                 Toggle("Limit is low (80%) or renewed", isOn: $notifyLimits)
@@ -517,9 +523,9 @@ struct SettingsView: View {
                         .font(.callout).foregroundStyle(Theme.accentText)
                 }
             }
-            .task(id: [notifySession, notifyCache, notifyLimits, notifyWaiting]) {
+            .task(id: [notifySession, notifyCache, notifyLimits, notifyWaiting, notifyReady]) {
                 blocked = false
-                if notifySession || notifyCache || notifyLimits || notifyWaiting { blocked = await !Notifier.shared.authorize() }
+                if notifySession || notifyCache || notifyLimits || notifyWaiting || notifyReady { blocked = await !Notifier.shared.authorize() }
             }
             group("Limits") {
                 Toggle("Show live limit percentages", isOn: $liveLimits)

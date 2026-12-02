@@ -1,3 +1,4 @@
+import AppKit
 import Core
 import UserNotifications
 
@@ -9,7 +10,22 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     // The notification centre traps in a bare binary (swift run), which has no bundle.
     private var center: UNUserNotificationCenter? { Bundle.main.bundleIdentifier == nil ? nil : .current() }
 
-    func start() { center?.delegate = self }
+    private static let claudeApp = "com.anthropic.claudefordesktop"
+    private var leftClaude = Date.distantPast
+    private static let lifetime: TimeInterval = 300
+
+    func start() {
+        center?.delegate = self
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didDeactivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
+            let id = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
+            if id == Self.claudeApp { Task { @MainActor in self?.leftClaude = Date() } }
+        }
+    }
+
+    /// The last moment the Claude desktop app was in front: now, while it is.
+    private var claudeSeen: Date {
+        NSWorkspace.shared.frontmostApplication?.bundleIdentifier == Self.claudeApp ? Date() : leftClaude
+    }
 
     /// Shows the system prompt the first time; false when notifications are not allowed.
     func authorize() async -> Bool {
@@ -18,6 +34,9 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 
     func deliver(_ alerts: [Alert], switches: Alerts.Switches) async {
         guard let center else { return }
+        // Nobody wants fifty old banners at the end of the day.
+        let old = await center.deliveredNotifications().filter { -$0.date.timeIntervalSinceNow > Self.lifetime }.map(\.request.identifier)
+        if !old.isEmpty { center.removeDeliveredNotifications(withIdentifiers: old) }
         // Drop what was scheduled for a switch that is now off, also by an earlier run.
         let off = [(switches.cache, "cache-"), (switches.limits, "renewed-")].filter { !$0.0 }.map(\.1)
         if !off.isEmpty {
@@ -29,6 +48,8 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         for alert in alerts {
             if let at = alert.at { if scheduled[alert.id] == at { continue } }
             else if sent.contains(alert.id) { continue }
+            // Seen in the app already: no banner, and none later either.
+            if let event = alert.event, claudeSeen >= event { sent.append(alert.id); continue }
             let content = UNMutableNotificationContent()
             (content.title, content.body, content.sound) = (alert.title, alert.body, .default)
             let trigger = alert.at.map { UNTimeIntervalNotificationTrigger(timeInterval: max(1, $0.timeIntervalSinceNow), repeats: false) }
