@@ -1,0 +1,91 @@
+# Claude Code Helper
+
+A native macOS app that shows what Claude Code is doing on your Mac: how much of your limits is used, what your work would cost at API prices, and which skills and connectors your sessions have. It can also plan when your 5-hour windows should open.
+
+Early version. Not affiliated with Anthropic.
+
+## Features
+
+- **Limits:** 5-hour and weekly windows, with reset times. Live percentages are optional (see below).
+- **Live now:** the sessions active in the last hour on the Overview, with whether each is working or waiting for you, the tool it is running, its cost, context size and the time its prompt cache has left. Updates every 15 seconds, judged from the session log.
+- **Schedule:** pick, for each weekday, when work starts (the reset comes 1.5 h later unless you change that) or when you want the reset, and one to four windows in a row, set separately for each day. The app works out when the opening message has to go out, warns about times that would open nothing, and copies a request that you paste into Claude Code to create the scheduled cloud tasks. "Tomorrow only" gives the next day different hours or no messages without changing the weekly plan; the same request then takes that weekday out of the recurring tasks and adds one-time ones, and you copy it again afterwards to put them back (the page says so, and the notification can remind you). The app cannot create, read or remove those tasks itself. Each run uses a little of your limit. A notification (off by default) about a finished one-off day or, with live limits, a window that did not open. A one-off cloud task has been seen to open a window; recurring ones have not been tried.
+- **Forecast:** when a limit will be full if you keep the current window's average pace.
+- **Costs:** per project, session, message and model, today, this month and all recorded history, and how that compares with your plan price.
+- **Handoff note:** copies a summary of a session's latest requests, to paste into a fresh one.
+- **Report:** the last seven days against the seven before, cost by model, what the same tokens would cost on Sonnet, the dearest sessions, and all-time records.
+- **Open a window now:** starts a cloud task you made yourself, through its API trigger. You paste the trigger address and its token once (see "Open a window now" below). Not yet tried against the real service.
+- **Task after the reset:** write what Claude should do, pick a folder, and copy a request for a one-time task in the Claude app, timed a few minutes after the open window ends. The app runs nothing itself.
+- **Open a session:** a button asks Claude Code's command line tool, if installed, to open a session in the desktop app (`claude --desktop --resume`, run through `/usr/bin/script` because the tool insists on a terminal).
+- **Search:** sessions by title, project or the start of any prompt. A button searches the full text of prompts and answers in the transcripts still on disk; tool output is left out.
+- **Skills and connectors:** what each project and session had available, what was used, what each skill does, plugin versions and sign-in or connection problems. A button copies a skill's command to paste into Claude. Skills that do not come from a plugin can be switched on and off, unless set to another mode such as `name-only` (see "Changing your settings"); new sessions in the desktop app have been seen to follow a switch to `off`.
+- **Context:** what a session loaded besides the conversation (system prompt, tool definitions, instruction and memory files, skill, agent and connector lists), measured at the first and latest reply, with each item's size estimated from its text. Sessions logged by older Claude Code versions show only part of this.
+- **Plugins:** switch installed plugins on and off, and see claude.ai account plugins, with the size of their skill, agent and tool lists and whether they were ever used. Whether the desktop app follows a switch has not been confirmed yet. See "Changing your settings" below.
+- **Notifications (off by default, each with its own switch):** a session that has become expensive or long (you set both thresholds: $1 to $20, and 100k to 750k tokens of context), a prompt cache about to expire, a limit at 80% and its renewal, a session that has waited 2 minutes for your answer (permission prompts are not detected). The app has to be running.
+- **Keep awake (off by default):** holds off idle sleep while Claude Code is working. A closed lid still sleeps.
+- **Views:** main window, optional menu bar item, optional always-on-top mini window. Light and dark.
+
+### Planned
+
+- Waking the Mac as an alternative to cloud tasks.
+
+## Requirements
+
+- macOS 14 or newer
+- Xcode (to build)
+- Claude Code, from the Claude desktop app or the command line
+
+## Install
+
+There is no download yet; build it from source:
+
+```bash
+sh scripts/build.sh
+```
+
+```bash
+open "dist/Claude Code Helper.app"
+```
+
+The app is ad-hoc signed, not notarized.
+
+## Data and privacy
+
+Read on your Mac:
+
+| What | Why |
+|---|---|
+| `~/.claude/projects` | session history: costs, messages, skills, connectors |
+| `~/.claude` settings, skills and plugins | skill descriptions and plugin state |
+| `~/.claude.json` | plan type and the last saved limit values |
+| Claude desktop app session files | connector names only |
+
+The app keeps an index, including short previews of your prompts, in `~/Library/Application Support/ClaudeCodeHelper`, readable only by your user. Notifications, when switched on, show session titles, which can contain the start of a prompt. With live limits off and no trigger saved, the app sends nothing. It never reads your Claude Code login.
+
+### Changing your settings
+
+The app writes to one file of Claude Code, only when you click a switch under Plugins or Skills & Connectors: `~/.claude/settings.json`. It changes that plugin's value under `enabledPlugins`, or that skill's value under `skillOverrides` (`off` or `on`), and leaves the other bytes as they were. First it saves a copy to `~/Library/Application Support/ClaudeCodeHelper/backups` (the newest 20 are kept, readable only by your user; the file can contain secrets you put there). An undo button reverts the last change. If the file cannot be read as plain JSON, nothing is written. Plugins installed only for single projects can be switched off for your user but not on, and plugins from your claude.ai account have no switch, because the desktop app loads them whatever the local setting says. New sessions pick a change up; project settings can override it.
+
+### Open a window now (off until you save a trigger)
+
+The address and token you paste are stored in the app's own Keychain item, `io.github.claude-code-helper.trigger`, written through the `security` tool; other programs running as you can read it the same way. The app accepts only `https://api.anthropic.com/v1/claude_code/routines/…/fire` addresses, sends the token only there and only when you click the button, and follows no redirects. "Forget the token" deletes the item. The token starts that one task; revoke it on claude.ai.
+
+### Live limits (off by default)
+
+Every ten minutes the app runs Claude Code's command line tool, if installed, with `-p /usage` and reads the 5-hour and weekly percentages and reset times from its answer. The tool uses your Claude Code login and talks to Anthropic; the app reads no login, but running the tool may renew that login, which the Claude desktop app may share. The question uses none of your limit (no model call). It runs in `~/Library/Application Support/ClaudeCodeHelper/usage` with customisations, tools and session saving switched off, and switches itself off if an answer ever involves a model. Each run takes a few seconds and about 200 MB of memory. The tool must be signed in (`claude auth login`) and may update its own files.
+
+This use of `/usage` is undocumented, so an update of Claude Code can break it; the app then falls back to estimates.
+
+## Accuracy
+
+- Costs are estimates from a built-in price table (November 2026). Calls that Claude Code does not log are missing, so totals tend to be slightly low. They are API list prices, not what you pay on a subscription.
+- Without live limits, percentages come from what Claude Code last saved. When that is out of date, the app shows an estimated reset time marked `~` and no percentage. Estimates only see Claude Code activity on this Mac.
+
+## Development
+
+```bash
+swift test
+```
+
+Optional checks: `CCH_REAL=1` reads your real history, `CCH_KEYCHAIN=1` uses a temporary Keychain item, `CCH_LIVE=1` asks the installed tool for your real limits.
+
+`Sources/Core` holds parsing, pricing, limits, the schedule and every write (settings and Keychain); `Sources/ClaudeCodeHelper` holds the app.

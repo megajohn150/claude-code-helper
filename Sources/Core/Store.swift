@@ -1,0 +1,88 @@
+import Foundation
+
+/// Incremental index over ~/.claude/projects, persisted so restarts only read what is new.
+public actor TranscriptStore {
+    private struct Cache: Codable {
+        var version: Int
+        var files: [String: FileData]
+        var descriptions: [String: String]
+    }
+    private static let version = 3
+    private let root: URL
+    private let cacheURL: URL?
+    private var files: [String: FileData] = [:]
+    private var descriptions: [String: String] = [:]
+    private let configURL: URL?
+    private let desktopURL: URL?
+    private var desktop = DesktopConnectors()
+    private var installed = Installed()
+    private var unsaved = false
+    private var lastSave = Date.distantPast
+
+    public init(root: URL, cacheURL: URL?, configURL: URL? = nil, desktopURL: URL? = nil) {
+        (self.configURL, self.desktopURL) = (configURL, desktopURL)
+        self.root = root
+        self.cacheURL = cacheURL
+        if let cacheURL, let raw = try? Data(contentsOf: cacheURL),
+           let cache = try? JSONDecoder().decode(Cache.self, from: raw), cache.version == Self.version {
+            (files, descriptions) = (cache.files, cache.descriptions)
+        }
+    }
+
+    /// Returns a new snapshot, or nil when nothing changed since the last call.
+    /// shortcut: polls file sizes instead of FSEvents; fine for hundreds of files, switch if it shows up in CPU use.
+    public func refresh(force: Bool = false) -> Snapshot? {
+        let keys: [URLResourceKey] = [.fileSizeKey, .contentModificationDateKey]
+        var changed = false
+        let walker = FileManager.default.enumerator(at: root, includingPropertiesForKeys: keys)
+        while let url = walker?.nextObject() as? URL {
+            guard url.pathExtension == "jsonl", let v = try? url.resourceValues(forKeys: Set(keys)),
+                  let size = v.fileSize.map(UInt64.init), let modified = v.contentModificationDate else { continue }
+            var data = files[url.path] ?? FileData()
+            if data.size == size && data.modified == modified && data.context != nil { continue }
+            // Rewritten, or indexed before context sizes were collected: read again from the start.
+            if size < data.offset || data.context == nil { data = FileData() }
+            do { try TranscriptParser.read(url, into: &data) } catch { continue }
+            (data.size, data.modified) = (size, modified)
+            descriptions.merge(data.descriptions) { _, new in new }
+            data.descriptions = [:]
+            files[url.path] = data
+            changed = true
+        }
+        // Deleted transcripts stay in the cache on purpose: Claude Code prunes old ones and the cost history should survive.
+        unsaved = unsaved || changed
+        // Rewriting megabytes every poll would wear the SSD; a crash only means re-reading the gap.
+        if unsaved && Date().timeIntervalSince(lastSave) > 300 { save() }
+        var fresh = configURL.map(Installed.init(config:)) ?? Installed()
+        // What Claude Code showed the model wins over the SKILL.md header.
+        fresh.descriptions.merge(descriptions) { _, listed in listed }
+        if let desktopURL { fresh.connectors = desktop.read(desktopURL) }
+        if fresh != installed { (installed, changed) = (fresh, true) }
+        return changed || force ? Snapshot(files: files, installed: installed) : nil
+    }
+
+    /// Reads every transcript still on disk, so it runs only when asked for. Outside the actor so refreshing goes on.
+    public nonisolated func search(_ query: String) async -> [String: String] {
+        var found: [String: String] = [:]
+        let walker = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)
+        while let url = walker?.nextObject() as? URL, !Task.isCancelled {
+            guard url.pathExtension == "jsonl", let hit = TranscriptParser.search(url, for: query) else { continue }
+            if found[hit.session] == nil { found[hit.session] = hit.snippet }
+        }
+        return found
+    }
+
+    public func save() {
+        guard unsaved, let cacheURL else { return }
+        do {
+            try FileManager.default.createDirectory(at: cacheURL.deletingLastPathComponent(), withIntermediateDirectories: true,
+                                                    attributes: [.posixPermissions: 0o700])
+            try JSONEncoder().encode(Cache(version: Self.version, files: files, descriptions: descriptions)).write(to: cacheURL, options: .atomic)
+            // Holds prompt previews, so keep it private to this user.
+            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: cacheURL.path)
+            (unsaved, lastSave) = (false, Date())
+        } catch {
+            NSLog("ClaudeCodeHelper: could not save cache: \(error)")
+        }
+    }
+}

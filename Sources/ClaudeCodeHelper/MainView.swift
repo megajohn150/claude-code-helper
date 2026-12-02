@@ -1,0 +1,541 @@
+import Charts
+import Core
+import SwiftUI
+
+enum Section: String, CaseIterable, Identifiable {
+    case overview, report, schedule, projects, sessions, toolbox, plugins, settings
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .overview: "Overview"
+        case .report: "Report"
+        case .schedule: "Schedule"
+        case .projects: "Projects"
+        case .sessions: "Sessions"
+        case .toolbox: "Skills & Connectors"
+        case .plugins: "Plugins"
+        case .settings: "Settings"
+        }
+    }
+    var icon: String {
+        switch self {
+        case .overview: "gauge.with.needle"
+        case .report: "chart.bar"
+        case .schedule: "clock"
+        case .projects: "folder"
+        case .sessions: "bubble.left.and.bubble.right"
+        case .toolbox: "puzzlepiece.extension"
+        case .plugins: "switch.2"
+        case .settings: "gearshape"
+        }
+    }
+}
+
+struct MainView: View {
+    @EnvironmentObject var model: AppModel
+    @AppStorage(Keys.liveLimits) private var liveLimits = false
+    @AppStorage(Keys.keepAwake) private var keepAwake = false
+    @State private var section = Section.overview
+    @State private var project: String?
+
+    var body: some View {
+        HStack(spacing: 0) {
+            sidebar
+            Rectangle().fill(Theme.border).frame(width: 1)
+            Group {
+                if model.loading {
+                    ProgressView { Text("Reading your Claude Code history…") }.progressViewStyle(SpinnerStyle())
+                } else {
+                    switch section {
+                    case .overview: OverviewView()
+                    case .report: ReportView()
+                    case .schedule: ScheduleView()
+                    case .projects: ProjectsView { project = $0; section = .sessions }
+                    case .sessions: SessionsView(project: $project)
+                    case .toolbox: ToolboxView()
+                    case .plugins: PluginsView()
+                    case .settings: SettingsView()
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .background(Theme.background)
+        .foregroundStyle(Theme.text)
+        .tint(Theme.accent)
+        .ignoresSafeArea()
+        .onChange(of: liveLimits) { Task { await model.refresh() } }
+        .onChange(of: keepAwake) { Task { await model.refresh() } }
+    }
+
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Claude Code\nHelper").font(Theme.serif(18)).padding(.horizontal, 12).padding(.bottom, 14)
+            ForEach(Array(Section.allCases.enumerated()), id: \.element) { index, item in
+                Button { section = item } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: item.icon).foregroundStyle(Theme.accentText).frame(width: 20)
+                        Text(item.title).font(.body.weight(section == item ? .semibold : .regular))
+                    }
+                }
+                .buttonStyle(RowButtonStyle(selected: section == item))
+                .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 10).padding(.top, 52).padding(.bottom, 12)
+        .frame(width: 216)
+        .background(Theme.sidebar)
+    }
+}
+
+struct LimitCard: View {
+    var title: String
+    var window: LimitWindow
+    var cost: Double
+    var now: Date
+    var length: TimeInterval
+
+    var body: some View {
+        Card {
+            Text(title).font(Theme.serif(15))
+            if let percent = window.percent {
+                Text("\(Int(percent))%").font(Theme.mono(32, .semibold))
+                Bar(fraction: percent / 100)
+                    .accessibilityLabel(title).accessibilityValue("\(Int(percent))%")
+            } else if let resets = window.resets {
+                Text("~" + Format.duration(resets.timeIntervalSince(now))).font(Theme.mono(32, .semibold))
+            } else {
+                Text(window.estimated && length == Limits.session ? "no active window" : "–").font(Theme.mono(18))
+            }
+            if let resets = window.resets {
+                Text("\(window.estimated ? "resets about" : "resets") \(Format.date(resets))" + (window.percent == nil ? "" : " · \(Format.duration(resets.timeIntervalSince(now)))"))
+                    .font(.callout).foregroundStyle(Theme.secondary)
+            }
+            if let full = Limits.fullAt(window, length: length, now: now) {
+                Text("At this pace full \(Format.date(full))").font(.callout.weight(.semibold)).foregroundStyle(Theme.danger)
+            }
+            Text("\(Format.money(cost)) \("at API prices")").font(Theme.mono(12)).foregroundStyle(Theme.accentText)
+        }
+    }
+}
+
+struct OverviewView: View {
+    @EnvironmentObject var model: AppModel
+    @AppStorage(Keys.liveLimits) private var liveLimits = false
+
+    var body: some View {
+        Page(title: "Overview") {
+                if model.snapshot.sessions.isEmpty {
+                    Text("No Claude Code history found on this Mac yet. Costs and sessions appear after your first session.")
+                        .foregroundStyle(Theme.secondary)
+                }
+                HStack(spacing: 12) {
+                    LimitCard(title: "5-hour window", window: model.fiveHour, cost: model.windowCost, now: model.now, length: Limits.session)
+                    LimitCard(title: "This week", window: model.week, cost: model.weekCost, now: model.now, length: Limits.weekLength)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                limitNote
+                HStack(spacing: 12) {
+                    stat("Today", model.todayCost)
+                    stat("This month", model.monthCost)
+                    stat("All recorded", model.snapshot.totalCost)
+                    savings
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                chart
+                let live = model.snapshot.sessions.filter { $0.state(now: model.now) != nil }
+                if live.isEmpty {
+                    if let session = model.latestSession { summary("Latest session", session) }
+                } else {
+                    Text("Live now").font(Theme.serif(15)).accessibilityAddTraits(.isHeader)
+                    ForEach(live) { summary($0.state(now: model.now)!.rawValue.capitalized, $0) }
+                }
+                if !model.snapshot.unpricedModels.isEmpty {
+                    Text("Not priced (unknown model): " + model.snapshot.unpricedModels.sorted().joined(separator: ", "))
+                        .font(.callout).foregroundStyle(Theme.danger)
+                }
+        }
+    }
+
+    @ViewBuilder private var limitNote: some View {
+        let age = model.account.fetched.map { model.now.timeIntervalSince($0) }
+        // Only an estimate with a time carries the ~ mark.
+        let estimated = [model.fiveHour, model.week].contains { $0.estimated && $0.resets != nil }
+        if model.fiveHour.estimated || model.week.estimated || (age ?? 0) > 900 || model.liveError != nil {
+            VStack(alignment: .leading, spacing: 6) {
+                if let error = model.liveError { Text("Live limits: \(error)").foregroundStyle(Theme.danger) }
+                if estimated { Text("Values marked ~ are estimated from this Mac's logs.") }
+                if let age, age > 900, model.fiveHour.percent != nil || model.week.percent != nil {
+                    Text("Percentages are \(Format.duration(age)) old.")
+                }
+                if !liveLimits {
+                    Button("Show live limit percentages (asks Claude Code every 10 minutes)") { liveLimits = true }
+                        .buttonStyle(PillButtonStyle(primary: true))
+                }
+            }
+            .font(.callout).foregroundStyle(Theme.secondary)
+        }
+    }
+
+    private func stat(_ title: String, _ value: Double) -> some View {
+        Card {
+            Text(title).font(Theme.serif(13))
+            Text(Format.money(value)).font(Theme.mono(20, .semibold)).minimumScaleFactor(0.6).lineLimit(1)
+        }
+    }
+
+    private var savings: some View {
+        Card {
+            Text("Saved this month").font(Theme.serif(13))
+            if let price = model.planPrice {
+                Text(Format.money(max(0, model.monthCost - price))).font(Theme.mono(20, .semibold)).foregroundStyle(Theme.accentText)
+                    .minimumScaleFactor(0.6).lineLimit(1)
+                Text("vs \(model.account.plan ?? "plan") $\(Int(price))").font(.caption).foregroundStyle(Theme.secondary)
+            } else {
+                Text("Set plan price in Settings").font(.caption)
+            }
+        }
+    }
+
+    private var chart: some View {
+        Card {
+            Text("Last 30 days, API prices").font(Theme.serif(15))
+            Chart(model.snapshot.dailyCost(days: 30, now: model.now), id: \.day) { entry in
+                BarMark(x: .value("Day", entry.day, unit: .day), y: .value("USD", entry.cost))
+                    .foregroundStyle(Theme.accent)
+            }
+            .chartXAxis {
+                AxisMarks { _ in
+                    AxisGridLine().foregroundStyle(Theme.border)
+                    AxisValueLabel(format: .dateTime.day().month(.abbreviated)).foregroundStyle(Theme.secondary).font(Theme.mono(10))
+                }
+            }
+            .chartYAxis {
+                AxisMarks { value in
+                    AxisGridLine().foregroundStyle(Theme.border)
+                    AxisValueLabel { Text("$\(value.as(Int.self) ?? 0)").foregroundStyle(Theme.secondary).font(Theme.mono(10)) }
+                }
+            }
+            .frame(height: 180)
+            .environment(\.locale, Format.locale)
+        }
+    }
+
+    private func summary(_ title: String, _ session: Session) -> some View {
+        Card {
+            HStack {
+                Text(title).font(Theme.serif(15))
+                Spacer()
+                Text((session.project as NSString).lastPathComponent).font(.caption).foregroundStyle(Theme.secondary)
+            }
+            Text(session.title).lineLimit(1)
+            if session.state(now: model.now) == .working, let tool = session.runningTool {
+                // Connector tools are named mcp__<server>__<tool>.
+                Text("Running \(tool.components(separatedBy: "__").last ?? tool)").font(.caption).foregroundStyle(Theme.secondary)
+            }
+            HStack(spacing: 20) {
+                Text("\("session") \(Format.money(session.cost))")
+                if let message = session.messages.last { Text("\("last message") \(Format.money(message.cost))") }
+                Text("\("context") \(Format.tokens(session.context))")
+                if let expires = session.cacheExpires, expires > model.now {
+                    Text("\("cache") \(Format.duration(expires.timeIntervalSince(model.now)))")
+                }
+            }
+            .font(Theme.mono(12)).foregroundStyle(Theme.accentText)
+        }
+    }
+}
+
+struct ProjectsView: View {
+    @EnvironmentObject var model: AppModel
+    var open: (String) -> Void
+
+    var body: some View {
+        let top = model.snapshot.projects.first?.cost ?? 0
+        Page(title: "Projects") {
+                ForEach(model.snapshot.projects) { project in
+                    Button { open(project.id) } label: {
+                        Card {
+                            HStack {
+                                Text(project.name).font(Theme.serif(15))
+                                Spacer()
+                                Text(Format.money(project.cost)).font(Theme.mono(15, .semibold))
+                            }
+                            Bar(fraction: top > 0 ? project.cost / top : 0, warns: false).accessibilityHidden(true)
+                            Text("\("sessions"): \(project.sessions) · \(Format.date(project.last)) · \(project.id)")
+                                .font(.caption).foregroundStyle(Theme.secondary).lineLimit(1).truncationMode(.middle)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                if model.snapshot.projects.isEmpty { Text("No history found yet.") }
+        }
+    }
+}
+
+struct SessionsView: View {
+    @EnvironmentObject var model: AppModel
+    @Binding var project: String?
+    @State private var selected: String?
+    @State private var byCost = false
+    @State private var query = ""
+    @State private var deep: [String: String]? // full-text hits for `query`, by session
+    @State private var searching: Task<Void, Never>?
+
+    private var sessions: [Session] {
+        let list = model.snapshot.sessions.filter {
+            (project == nil || $0.project == project) && ($0.matches(query) || deep?[$0.id] != nil)
+        }
+        return byCost ? list.sorted { $0.cost > $1.cost } : list
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 10) {
+                PageTitle(text: "Sessions").padding(.horizontal, 6)
+                TextField("Search titles and prompts", text: $query)
+                    .textFieldStyle(.plain)
+                    .padding(.horizontal, 12).padding(.vertical, 6)
+                    .background(Theme.card, in: Capsule())
+                    .overlay(Capsule().stroke(Theme.border))
+                if query.count > 2 && deep == nil {
+                    Button(searching == nil ? "Search whole conversations" : "Searching…") {
+                        let asked = query
+                        searching = Task {
+                            let hits = await model.search(asked)
+                            if !Task.isCancelled { (deep, searching) = (hits, nil) }
+                        }
+                    }
+                    .buttonStyle(PillButtonStyle())
+                    .disabled(searching != nil)
+                }
+                Segments(label: "Sort", selection: $byCost, options: [(false, "Newest"), (true, "Most expensive")])
+                if let project {
+                    Button { self.project = nil } label: {
+                        Label((project as NSString).lastPathComponent, systemImage: "xmark")
+                    }
+                    .buttonStyle(PillButtonStyle())
+                    .accessibilityLabel("Show all projects")
+                }
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(spacing: 3) {
+                            ForEach(sessions) { session in row(session).id(session.id) }
+                        }
+                    }
+                    .focusable()
+                    .focusEffectDisabled()
+                    .onMoveCommand { direction in
+                        let list = sessions
+                        guard !list.isEmpty, direction == .up || direction == .down else { return }
+                        let current = list.firstIndex { $0.id == selected }
+                        let next = current.map { min(max($0 + (direction == .down ? 1 : -1), 0), list.count - 1) } ?? 0
+                        selected = list[next].id
+                        proxy.scrollTo(selected)
+                    }
+                }
+            }
+            .padding(.horizontal, 12).padding(.top, 36).padding(.bottom, 8)
+            .frame(width: 300)
+            .onChange(of: query) {
+                searching?.cancel()
+                (deep, searching) = (nil, nil)
+            }
+            Rectangle().fill(Theme.border).frame(width: 1)
+            Group {
+                if let session = model.snapshot.sessions.first(where: { $0.id == selected }) {
+                    SessionDetail(session: session)
+                } else {
+                    Text("Pick a session to see the cost of every message.")
+                        .foregroundStyle(Theme.secondary).padding()
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private func row(_ session: Session) -> some View {
+        Button { selected = session.id } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(session.title).lineLimit(1)
+                HStack {
+                    Text((session.project as NSString).lastPathComponent).lineLimit(1)
+                    Spacer()
+                    Text(Format.money(session.cost)).font(Theme.mono(12, .semibold)).foregroundStyle(Theme.accentText)
+                }
+                .font(.caption).foregroundStyle(Theme.secondary)
+                Text(Format.date(session.end)).font(Theme.mono(10)).foregroundStyle(Theme.secondary)
+                if !session.matches(query), let snippet = deep?[session.id] {
+                    Text("…\(snippet)…").font(.caption).foregroundStyle(Theme.secondary).lineLimit(3)
+                }
+            }
+        }
+        .buttonStyle(RowButtonStyle(selected: selected == session.id))
+    }
+}
+
+struct SessionDetail: View {
+    @EnvironmentObject var model: AppModel
+    @State private var tab = 0
+    @State private var copied = false
+    var session: Session
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 10) {
+                Text(session.title).font(Theme.serif(22))
+                Text("\(Format.money(session.cost)) · \("context") \(Format.tokens(session.context)) · \("messages"): \(session.messages.count)")
+                    .font(Theme.mono(12)).foregroundStyle(Theme.accentText)
+                Button(copied ? "Copied" : "Copy handoff note for a new session") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(session.handoff, forType: .string)
+                    copied = true
+                }
+                .buttonStyle(PillButtonStyle())
+                if let tool = Resume.tool() {
+                    Button(model.opening.contains(session.id) ? "Opening…" : "Open in the Claude app") { model.open(session, with: tool) }
+                        .buttonStyle(PillButtonStyle())
+                        .disabled(model.opening.contains(session.id))
+                    if let error = model.openErrors[session.id] {
+                        Text(error).font(.callout).foregroundStyle(Theme.danger).textSelection(.enabled)
+                    }
+                }
+                Segments(label: "Details", selection: $tab, options: [(0, "Messages & cost"), (1, "Skills & connectors"), (2, "Context")])
+                switch tab {
+                case 1: ToolboxList(toolbox: session.toolbox, installed: model.snapshot.installed)
+                case 2: ContextView(session: session)
+                default: costs
+                }
+            }
+            .padding(.horizontal, 24).padding(.top, 36).padding(.bottom, 24)
+        }
+        .id(session.id)
+        .onChange(of: session.id) { copied = false }
+    }
+
+    @ViewBuilder private var costs: some View {
+                ForEach(session.costByModel.sorted { $0.value > $1.value }, id: \.key) { model, cost in
+                    HStack {
+                        Text(Pricing.displayName(model))
+                        Spacer()
+                        Text(Format.money(cost)).font(Theme.mono(12))
+                    }
+                    Bar(fraction: session.cost > 0 ? cost / session.cost : 0, warns: false).accessibilityHidden(true)
+                }
+                Text("Messages, newest first").font(Theme.serif(15)).padding(.top, 8)
+                ForEach(session.messages.reversed()) { message in
+                    Card {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(message.text ?? "(no typed message)").lineLimit(2).textSelection(.enabled)
+                            Spacer()
+                            Text(Format.money(message.cost)).font(Theme.mono(13, .semibold))
+                        }
+                        Text("\(Format.date(message.date)) · \(message.models.map(Pricing.displayName).sorted().joined(separator: ", ")) · \("replies"): \(message.replies) · \("context") \(Format.tokens(message.context))")
+                            .font(.caption).foregroundStyle(Theme.secondary)
+                    }
+                }
+    }
+}
+
+struct SettingsView: View {
+    @AppStorage(Keys.menuBar) private var menuBar = false
+    @AppStorage(Keys.menuPercent) private var percent = true
+    @AppStorage(Keys.menuCountdown) private var countdown = true
+    @AppStorage(Keys.menuCost) private var cost = false
+    @AppStorage(Keys.floating) private var floating = false
+    @AppStorage(Keys.planPrice) private var planPrice = 0.0
+    @AppStorage(Keys.liveLimits) private var liveLimits = false
+    @AppStorage(Keys.notifySession) private var notifySession = false
+    @AppStorage(Keys.notifyCache) private var notifyCache = false
+    @AppStorage(Keys.notifyLimits) private var notifyLimits = false
+    @AppStorage(Keys.notifyWaiting) private var notifyWaiting = false
+    @AppStorage(Keys.sessionCost) private var sessionCost = 10.0
+    @AppStorage(Keys.sessionContext) private var sessionContext = 300_000
+    @AppStorage(Keys.keepAwake) private var keepAwake = false
+    @State private var blocked = false
+
+    var body: some View {
+        Page(title: "Settings") {
+            group("Views") {
+                Toggle("Show in menu bar", isOn: $menuBar)
+                VStack(spacing: 10) {
+                    Toggle("5-hour limit percentage", isOn: $percent)
+                    Toggle("Time until reset", isOn: $countdown)
+                    Toggle("Today's cost", isOn: $cost)
+                }
+                .padding(.leading, 22).disabled(!menuBar)
+                Toggle("Floating window (always on top)", isOn: $floating)
+            }
+            group("Plan") {
+                HStack {
+                    Text("Price, USD per month (0 = detect)")
+                    Spacer()
+                    TextField("Plan price", value: $planPrice, format: .number)
+                        .textFieldStyle(.plain).multilineTextAlignment(.trailing).font(Theme.mono(13))
+                        .padding(.horizontal, 10).padding(.vertical, 5).frame(width: 100)
+                        .background(Theme.background, in: RoundedRectangle(cornerRadius: 8))
+                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.border))
+                }
+            }
+            group("Power") {
+                Toggle("Keep the Mac awake while Claude Code is working", isOn: $keepAwake)
+                Text("Stops idle sleep until 10 minutes after the last activity. Closing the lid still puts the Mac to sleep.")
+                    .font(.callout).foregroundStyle(Theme.secondary)
+            }
+            group("Notifications") {
+                Toggle("Session is getting long or expensive", isOn: $notifySession)
+                HStack {
+                    Text("Expensive from")
+                    Spacer()
+                    ValueSlider(label: "Expensive session threshold", value: $sessionCost, range: 1...20, step: 1) { "$\(Int($0))" }
+                }
+                .padding(.leading, 22).disabled(!notifySession).opacity(notifySession ? 1 : 0.45)
+                HStack {
+                    Text("Long from (context)")
+                    Spacer()
+                    ValueSlider(label: "Long session threshold",
+                                value: Binding(get: { Double(sessionContext) }, set: { sessionContext = Int($0) }),
+                                range: 100_000...750_000, step: 10_000) { "\(Int($0) / 1000)k" }
+                }
+                .padding(.leading, 22).disabled(!notifySession).opacity(notifySession ? 1 : 0.45)
+                Text("Costs are at API prices.")
+                    .font(.callout).foregroundStyle(Theme.secondary)
+                Toggle("Session is waiting for your answer", isOn: $notifyWaiting)
+                Text("After 2 minutes. Permission prompts cannot be detected.")
+                    .font(.callout).foregroundStyle(Theme.secondary)
+                Toggle("Prompt cache is about to expire", isOn: $notifyCache)
+                Toggle("Limit is low (80%) or renewed", isOn: $notifyLimits)
+                Text("Limit notifications need live limit percentages or a recent figure from Claude Code. The app has to be running.")
+                    .font(.callout).foregroundStyle(Theme.secondary)
+                if blocked {
+                    Text("Notifications are not allowed. Turn them on for Claude Code Helper in System Settings.")
+                        .font(.callout).foregroundStyle(Theme.accentText)
+                }
+            }
+            .task(id: [notifySession, notifyCache, notifyLimits, notifyWaiting]) {
+                blocked = false
+                if notifySession || notifyCache || notifyLimits || notifyWaiting { blocked = await !Notifier.shared.authorize() }
+            }
+            group("Limits") {
+                Toggle("Show live limit percentages", isOn: $liveLimits)
+                Text("Runs the Claude Code command line tool every 10 minutes and asks it for /usage. This uses none of your limit. The tool must be installed and signed in. It uses your Claude Code login, which this app does not read, and may renew that login by itself.")
+                    .font(.callout).foregroundStyle(Theme.secondary)
+            }
+            group("Privacy") {
+                Text("Reads ~/.claude (history, settings, skills, plugins), ~/.claude.json and connector names from the Claude desktop app. Writes to your Claude Code settings only when you flip a plugin or skill switch. The app does not read your Claude Code login. It sends data itself only when you click \"Open a window now\"; with live limits on, Claude Code's tool asks Anthropic for your usage.")
+                    .font(.callout).foregroundStyle(Theme.secondary)
+            }
+        }
+        .toggleStyle(SwitchStyle())
+    }
+
+    private func group(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+        Card {
+            Text(title).font(Theme.serif(15)).accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 10) { content() }
+        }
+        .frame(maxWidth: 620)
+    }
+}
