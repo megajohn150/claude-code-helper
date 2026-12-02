@@ -1,0 +1,33 @@
+import XCTest
+@testable import Core
+
+
+final class MenuBarTests: XCTestCase {
+    func testTitleDetailAndOrder() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let data = MenuBarData(fiveHour: LimitWindow(percent: 3, resets: now + 4 * 3600 + 45 * 60, estimated: false),
+                               week: LimitWindow(percent: nil, resets: nil, estimated: true),
+                               today: 21.03, month: 400, window: 1, weekCost: 90, latest: nil, working: 1, waiting: 1, now: now)
+        var config = MenuBarConfig.legacy(percent: true, countdown: true, cost: true)
+        XCTAssertEqual(config.title(data), "3% · 4h 45m · $21.03", "the first version's look")
+        config.set(.fiveHourReset) { $0.detail = .short }
+        config.set(.todayCost) { $0.detail = .full }
+        config.separator = .bar
+        XCTAssertEqual(config.title(data), "3% | 4h | Today $21.03")
+        config.move(.todayCost, by: -2)
+        XCTAssertEqual(config.title(data), "Today $21.03 | 3% | 4h")
+        config.set(.weekReset) { $0.on = true }   // unknown reset: skipped
+        config.set(.sessionCost) { $0.on = true } // no session yet: skipped
+        config.set(.activity) { $0.on = true; $0.detail = .full }
+        XCTAssertEqual(config.title(data), "Today $21.03 | 3% | 4h | 1 working, 1 waiting")
+    }
+
+    func testNormalizeAndStorage() throws {
+        var config = MenuBarConfig(items: [.init(.todayCost, on: true), .init(.todayCost)], left: 99, right: -3)
+        XCTAssertEqual(config.items.count, MenuBarConfig.Kind.allCases.count)
+        XCTAssertEqual([config.left, config.right], [MenuBarConfig.maxMargin, 0])
+        config.move(.todayCost, by: -1)   // already first: no change
+        XCTAssertEqual(config.items[0].kind, .todayCost)
+        XCTAssertEqual(try JSONDecoder().decode(MenuBarConfig.self, from: JSONEncoder().encode(config)), config)
+    }
+}

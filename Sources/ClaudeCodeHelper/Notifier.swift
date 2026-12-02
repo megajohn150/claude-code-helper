@@ -10,7 +10,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     // The notification centre traps in a bare binary (swift run), which has no bundle.
     private var center: UNUserNotificationCenter? { Bundle.main.bundleIdentifier == nil ? nil : .current() }
 
-    private static let claudeApp = "com.anthropic.claudefordesktop"
+    private nonisolated static let claudeApp = "com.anthropic.claudefordesktop"
     private var leftClaude = Date.distantPast
     private static let lifetime: TimeInterval = 300
 

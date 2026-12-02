@@ -443,10 +443,6 @@ struct SessionDetail: View {
 }
 
 struct SettingsView: View {
-    @AppStorage(Keys.menuBar) private var menuBar = false
-    @AppStorage(Keys.menuPercent) private var percent = true
-    @AppStorage(Keys.menuCountdown) private var countdown = true
-    @AppStorage(Keys.menuCost) private var cost = false
     @AppStorage(Keys.floating) private var floating = false
     @AppStorage(Keys.planPrice) private var planPrice = 0.0
     @AppStorage(Keys.liveLimits) private var liveLimits = false
@@ -462,14 +458,8 @@ struct SettingsView: View {
 
     var body: some View {
         Page(title: "Settings") {
-            group("Views") {
-                Toggle("Show in menu bar", isOn: $menuBar)
-                VStack(spacing: 10) {
-                    Toggle("5-hour limit percentage", isOn: $percent)
-                    Toggle("Time until reset", isOn: $countdown)
-                    Toggle("Today's cost", isOn: $cost)
-                }
-                .padding(.leading, 22).disabled(!menuBar)
+            group("Menu bar") { MenuBarEditor() }
+            group("Floating window") {
                 Toggle("Floating window (always on top)", isOn: $floating)
             }
             group("Plan") {

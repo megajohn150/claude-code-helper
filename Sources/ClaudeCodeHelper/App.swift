@@ -26,17 +26,37 @@ struct HelperApp: App {
 
 private struct MenuLabel: View {
     @ObservedObject var model: AppModel
-    // Observed so the title updates as soon as a checkbox is toggled.
-    @AppStorage(Keys.menuPercent) private var percent = true
-    @AppStorage(Keys.menuCountdown) private var countdown = true
-    @AppStorage(Keys.menuCost) private var cost = false
+    var body: some View { MenuBarContent(config: model.menuBar, title: model.menuTitle) }
+}
+
+/// The menu bar item ignores padding and drops all but one image and one text, so the whole label is drawn into one template image.
+struct MenuBarContent: View {
+    var config: MenuBarConfig
+    var title: String
+
+    private static func render(_ content: some View) -> NSImage? {
+        let renderer = ImageRenderer(content: content)
+        renderer.scale = NSScreen.main?.backingScaleFactor ?? 2
+        guard let image = renderer.nsImage else { return nil }
+        // Points, not pixels: the item would otherwise scale the picture down.
+        if let rep = image.representations.first { image.size = NSSize(width: CGFloat(rep.pixelsWide) / renderer.scale, height: CGFloat(rep.pixelsHigh) / renderer.scale) }
+        image.isTemplate = true
+        return image
+    }
 
     var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: "gauge.with.needle")
-            if percent || countdown || cost { Text(model.menuTitle) }
+        let symbol = config.icon.symbol ?? (title.isEmpty ? MenuBarConfig.Icon.gauge.symbol : nil)
+        let content = HStack(spacing: 5) {
+            if let symbol { Image(systemName: symbol) }
+            if !title.isEmpty { Text(title) }
         }
-        .accessibilityLabel("Claude Code Helper \(model.menuTitle)")
+        .font(.system(size: 13)).foregroundStyle(.black).fixedSize()
+        .padding(.leading, CGFloat(config.left)).padding(.trailing, CGFloat(config.right))
+        if let image = Self.render(content) {
+            Image(nsImage: image).renderingMode(.template).accessibilityLabel("Claude Code Helper \(title)")
+        } else {
+            Text(title)
+        }
     }
 }
 
@@ -52,9 +72,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         observer = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.syncPanel() }
+            MainActor.assumeIsolated { self?.syncPanel(); AppModel.shared.reloadMenuBar() }
         }
-        MainActor.assumeIsolated { syncPanel() }
+        MainActor.assumeIsolated { syncPanel(); AppModel.shared.reloadMenuBar() }
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

@@ -7,6 +7,7 @@ enum Keys {
     static let menuPercent = "menuShowPercent"
     static let menuCountdown = "menuShowCountdown"
     static let menuCost = "menuShowCost"
+    static let menuConfig = "menuBarConfig"   // JSON of MenuBarConfig; the three keys above only seed it
     static let floating = "floatingEnabled"
     static let liveLimits = "liveUsage"   // not the old key: it consented to something else, so this starts off
     static let liveSpent = "liveUsageSpent"
@@ -31,6 +32,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var account = AccountInfo()
     @Published private(set) var now = Date()
     @Published private(set) var loading = true
+    @Published private(set) var menuBar = MenuBarConfig.legacy(percent: true, countdown: true, cost: false)
     @Published private(set) var liveError: String?
     private var live: (reading: LiveLimits.Reading, date: Date)?
     private var lastAsk = Date.distantPast
@@ -200,33 +202,28 @@ final class AppModel: ObservableObject {
         return override > 0 ? override : account.planPrice
     }
 
-    var menuTitle: String {
-        let defaults = UserDefaults.standard
-        var parts: [String] = []
-        let window = fiveHour
-        if defaults.bool(forKey: Keys.menuPercent) { parts.append(window.percent.map { "\(Int($0))%" } ?? "–%") }
-        if defaults.bool(forKey: Keys.menuCountdown), let resets = window.resets {
-            parts.append((window.estimated ? "~" : "") + Format.duration(resets.timeIntervalSince(now)))
-        }
-        if defaults.bool(forKey: Keys.menuCost) { parts.append(Format.money(todayCost)) }
-        return parts.joined(separator: " · ")
+    var menuData: MenuBarData {
+        let states = snapshot.sessions.compactMap { $0.state(now: now) }
+        return MenuBarData(fiveHour: fiveHour, week: week, today: todayCost, month: monthCost, window: windowCost, weekCost: weekCost,
+                           latest: latestSession, working: states.filter { $0 == .working }.count,
+                           waiting: states.filter { $0 == .waiting }.count, now: now)
     }
-}
+    var menuTitle: String { menuBar.title(menuData) }
 
-enum Format {
-    static func money(_ value: Double) -> String {
-        value > 0 && value < 0.01 ? "<$0.01" : String(format: "$%.2f", value)
+    /// Read from the defaults, also when something else wrote them. The menu bar label reads `menuBar`, so changing it redraws the label.
+    func reloadMenuBar() {
+        let defaults = UserDefaults.standard
+        var config = defaults.data(forKey: Keys.menuConfig).flatMap { try? JSONDecoder().decode(MenuBarConfig.self, from: $0) }
+            ?? .legacy(percent: defaults.bool(forKey: Keys.menuPercent), countdown: defaults.bool(forKey: Keys.menuCountdown),
+                       cost: defaults.bool(forKey: Keys.menuCost))
+        config.normalize()
+        if config != menuBar { menuBar = config }
     }
-    static func tokens(_ value: Int) -> String {
-        value >= 1_000_000 ? String(format: "%.1fM", Double(value) / 1e6) : value >= 1000 ? "\(value / 1000)k" : "\(value)"
-    }
-    static func duration(_ seconds: TimeInterval) -> String {
-        let minutes = max(0, Int(seconds) / 60)
-        if minutes >= 1440 { return "\(minutes / 1440)d \(minutes % 1440 / 60)h" }
-        return minutes >= 60 ? "\(minutes / 60)h \(String(format: "%02d", minutes % 60))m" : "\(minutes)m"
-    }
-    static let locale = Locale(identifier: "en_GB")
-    static func date(_ date: Date) -> String {
-        date.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(locale))
+
+    func setMenuBar(_ config: MenuBarConfig) {
+        var config = config
+        config.normalize()
+        menuBar = config
+        if let data = try? JSONEncoder().encode(config) { UserDefaults.standard.set(data, forKey: Keys.menuConfig) }
     }
 }
