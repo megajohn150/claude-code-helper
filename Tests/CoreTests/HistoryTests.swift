@@ -22,6 +22,7 @@ final class HistoryTests: XCTestCase {
         XCTAssertEqual(weeks.last?.cost, 4)
         XCTAssertEqual(weeks.reduce(0) { $0 + $1.cost }, 10)
         XCTAssertEqual(snapshot.periods(.day, now: at("2026-12-02"), calendar: calendar).count, 34)
+        XCTAssertEqual(snapshot.cost(from: at("2026-10-31"), to: at("2026-12-02")), 5, "end excluded")
         XCTAssertEqual(Snapshot().periods(.day, now: Date()), [])
     }
 }

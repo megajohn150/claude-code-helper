@@ -1,4 +1,3 @@
-import Charts
 import Core
 import SwiftUI
 
@@ -149,13 +148,13 @@ struct OverviewView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 limitNote
                 HStack(spacing: 12) {
-                    stat("Today", model.todayCost)
-                    stat("This month", model.monthCost)
-                    stat("All recorded", model.snapshot.totalCost)
+                    stat("Today", model.todayCost, note: "yesterday " + Format.money(model.yesterdayCost))
+                    stat("This month", model.monthCost, note: "last month " + Format.money(model.lastMonthCost))
+                    stat("All recorded", model.snapshot.totalCost, note: model.snapshot.timeline.first.map { "since " + $0.date.formatted(.dateTime.day().month(.abbreviated).year().locale(Format.locale)) })
                     savings
                 }
                 .fixedSize(horizontal: false, vertical: true)
-                chart
+                HistoryCard()
                 let live = model.snapshot.sessions.filter { $0.state(now: model.now) != nil }
                 if live.isEmpty {
                     if let session = model.latestSession { summary("Latest session", session) }
@@ -190,10 +189,11 @@ struct OverviewView: View {
         }
     }
 
-    private func stat(_ title: String, _ value: Double) -> some View {
+    private func stat(_ title: String, _ value: Double, note: String? = nil) -> some View {
         Card {
             Text(title).font(Theme.serif(13))
             Text(Format.money(value)).font(Theme.mono(20, .semibold)).minimumScaleFactor(0.6).lineLimit(1)
+            if let note { Text(note).font(.caption).foregroundStyle(Theme.secondary).lineLimit(1) }
         }
     }
 
@@ -210,36 +210,18 @@ struct OverviewView: View {
         }
     }
 
-    private var chart: some View {
-        Card {
-            Text("Last 30 days, API prices").font(Theme.serif(15))
-            Chart(model.snapshot.dailyCost(days: 30, now: model.now), id: \.day) { entry in
-                BarMark(x: .value("Day", entry.day, unit: .day), y: .value("USD", entry.cost))
-                    .foregroundStyle(Theme.accent)
-            }
-            .chartXAxis {
-                AxisMarks { _ in
-                    AxisGridLine().foregroundStyle(Theme.border)
-                    AxisValueLabel(format: .dateTime.day().month(.abbreviated)).foregroundStyle(Theme.secondary).font(Theme.mono(10))
-                }
-            }
-            .chartYAxis {
-                AxisMarks { value in
-                    AxisGridLine().foregroundStyle(Theme.border)
-                    AxisValueLabel { Text("$\(value.as(Int.self) ?? 0)").foregroundStyle(Theme.secondary).font(Theme.mono(10)) }
-                }
-            }
-            .frame(height: 180)
-            .environment(\.locale, Format.locale)
-        }
+    private func summary(_ title: String, _ session: Session) -> some View {
+        Button { model.open(session: session.id) } label: { summaryCard(title, session) }
+            .buttonStyle(.plain).accessibilityHint("Opens the session")
     }
 
-    private func summary(_ title: String, _ session: Session) -> some View {
+    private func summaryCard(_ title: String, _ session: Session) -> some View {
         Card {
             HStack {
                 Text(title).font(Theme.serif(15))
                 Spacer()
                 Text((session.project as NSString).lastPathComponent).font(.caption).foregroundStyle(Theme.secondary)
+                Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Theme.secondary)
             }
             Text(session.title).lineLimit(1)
             if session.state(now: model.now) == .working, let tool = session.runningTool {
@@ -295,6 +277,12 @@ struct SessionsView: View {
     @State private var query = ""
     @State private var deep: [String: String]? // full-text hits for `query`, by session
     @State private var searching: Task<Void, Never>?
+
+    private func takeRequest() {
+        guard let id = model.requestedSession else { return }
+        (project, query, selected) = (nil, "", id)
+        model.requestedSession = nil
+    }
 
     private var sessions: [Session] {
         let list = model.snapshot.sessions.filter {
@@ -355,6 +343,8 @@ struct SessionsView: View {
                 searching?.cancel()
                 (deep, searching) = (nil, nil)
             }
+            .onAppear { takeRequest() }
+            .onChange(of: model.requestedSession) { takeRequest() }
             Rectangle().fill(Theme.border).frame(width: 1)
             Group {
                 if let session = model.snapshot.sessions.first(where: { $0.id == selected }) {

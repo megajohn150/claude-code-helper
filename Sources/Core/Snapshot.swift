@@ -228,6 +228,11 @@ public struct Snapshot: Sendable {
         timeline.reversed().prefix { $0.date >= date }.reduce(0) { $0 + $1.cost }
     }
 
+    /// Cost of replies from `from` up to, not including, `to`.
+    public func cost(from: Date, to: Date) -> Double {
+        timeline.reversed().drop { $0.date >= to }.prefix { $0.date >= from }.reduce(0) { $0 + $1.cost }
+    }
+
     public var totalCost: Double { timeline.reduce(0) { $0 + $1.cost } }
 
     public func dailyCost(days: Int, now: Date = Date(), calendar: Calendar = .current) -> [(day: Date, cost: Double)] {

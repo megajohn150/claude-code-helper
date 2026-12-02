@@ -34,6 +34,14 @@ final class AppModel: ObservableObject {
     @Published private(set) var loading = true
     /// Set by the menu bar pills; the main window shows it and clears it.
     @Published var requestedSection: Section?
+    /// A session another page wants shown on the Sessions page.
+    @Published var requestedSession: String?
+
+    /// Shows a session in full: the Sessions page with it selected.
+    func open(session id: String) {
+        requestedSession = id
+        requestedSection = .sessions
+    }
     @Published private(set) var menuBar = MenuBarConfig.legacy(percent: true, countdown: true, cost: false)
     @Published private(set) var liveError: String?
     private var live: (reading: LiveLimits.Reading, date: Date)?
@@ -198,6 +206,14 @@ final class AppModel: ObservableObject {
     var monthCost: Double { snapshot.cost(since: Calendar.current.dateInterval(of: .month, for: now)!.start) }
     var windowCost: Double { fiveHour.resets.map { snapshot.cost(since: $0 - Limits.session) } ?? 0 }
     var weekCost: Double { week.resets.map { snapshot.cost(since: $0 - Limits.weekLength) } ?? snapshot.cost(since: now - Limits.weekLength) }
+    var yesterdayCost: Double {
+        let today = Calendar.current.startOfDay(for: now)
+        return snapshot.cost(from: Calendar.current.date(byAdding: .day, value: -1, to: today)!, to: today)
+    }
+    var lastMonthCost: Double {
+        let thisMonth = Calendar.current.dateInterval(of: .month, for: now)!.start
+        return snapshot.cost(from: Calendar.current.date(byAdding: .month, value: -1, to: thisMonth)!, to: thisMonth)
+    }
     var latestSession: Session? { snapshot.sessions.first }
     var planPrice: Double? {
         let override = UserDefaults.standard.double(forKey: Keys.planPrice)
