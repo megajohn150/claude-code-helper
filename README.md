@@ -92,3 +92,7 @@ swift test
 Optional checks: `CCH_REAL=1` reads your real history, `CCH_KEYCHAIN=1` uses a temporary Keychain item, `CCH_LIVE=1` asks the installed tool for your real limits.
 
 `Sources/Core` holds parsing, pricing, limits, the schedule and every write (settings and Keychain); `Sources/ClaudeCodeHelper` holds the app.
+
+## License
+
+MIT, see `LICENSE`.
