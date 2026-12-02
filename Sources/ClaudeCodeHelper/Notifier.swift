@@ -20,6 +20,21 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             let id = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
             if id == Self.claudeApp { Task { @MainActor in self?.leftClaude = Date() } }
         }
+        // Going to Claude is reading the notification: take the session ones out of the Notification Centre.
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
+            let id = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
+            if id == Self.claudeApp { Task { @MainActor in await self?.clearSeen() } }
+        }
+    }
+
+    /// Removes "ready" and "waiting" notifications delivered before the user last looked at the Claude app.
+    private func clearSeen() async {
+        guard let center else { return }
+        let seen = claudeSeen
+        let ids = await center.deliveredNotifications()
+            .filter { ($0.request.identifier.hasPrefix("ready-") || $0.request.identifier.hasPrefix("waiting-")) && seen >= $0.date }
+            .map(\.request.identifier)
+        if !ids.isEmpty { center.removeDeliveredNotifications(withIdentifiers: ids) }
     }
 
     /// The last moment the Claude desktop app was in front: now, while it is.
@@ -34,6 +49,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 
     func deliver(_ alerts: [Alert], switches: Alerts.Switches) async {
         guard let center else { return }
+        await clearSeen()   // also covers Claude having been in front all along
         // Nobody wants fifty old banners at the end of the day.
         let old = await center.deliveredNotifications().filter { -$0.date.timeIntervalSinceNow > Self.lifetime }.map(\.request.identifier)
         if !old.isEmpty { center.removeDeliveredNotifications(withIdentifiers: old) }
