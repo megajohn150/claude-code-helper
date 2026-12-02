@@ -84,6 +84,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Schedules and notifications (later stages) need the app to outlive its window.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
+    /// A click on the Dock icon with the window closed brings it back; the app itself keeps running when the window is closed.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        guard !flag, let open = MainActor.assumeIsolated({ StatusBar.shared.openWindow }) else { return true }
+        open()
+        NSApp.activate(ignoringOtherApps: true)
+        return false
+    }
+
     @MainActor private func syncPanel() {
         let wanted = UserDefaults.standard.bool(forKey: Keys.floating)
         if wanted, panel == nil {

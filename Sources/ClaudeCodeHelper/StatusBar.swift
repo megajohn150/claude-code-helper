@@ -9,7 +9,7 @@ enum Pill: Hashable {
 }
 
 @MainActor
-final class StatusBar: NSObject {
+final class StatusBar: NSObject, NSPopoverDelegate {
     static let shared = StatusBar()
     private var items: [(pill: Pill, item: NSStatusItem)] = []
     private var cancellables: Set<AnyCancellable> = []
@@ -21,7 +21,9 @@ final class StatusBar: NSObject {
     func start() {
         guard !started else { return }
         started = true
-        popover.behavior = .transient
+        // Not .transient: that needs an active app, and activating it would raise the main window from behind everything.
+        popover.behavior = .applicationDefined
+        popover.delegate = self
         let model = AppModel.shared
         // objectWillChange fires before the change: read the new values on the next turn.
         model.objectWillChange.sink { [weak self] in DispatchQueue.main.async { self?.sync() } }.store(in: &cancellables)
@@ -80,9 +82,33 @@ final class StatusBar: NSObject {
         controller.sizingOptions = .preferredContentSize
         popover.contentViewController = controller
         shownFor = sender
-        NSApp.activate(ignoringOtherApps: true)   // a transient popover closes at once if its app is not active
         popover.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
-        popover.contentViewController?.view.window?.makeKey()
+        watchClicks()
+    }
+
+    // Closing by hand: a click anywhere else, or Escape.
+    private var monitors: [Any] = []
+    private func watchClicks() {
+        guard monitors.isEmpty else { return }
+        let down: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+        if let outside = NSEvent.addGlobalMonitorForEvents(matching: down, handler: { [weak self] _ in
+            Task { @MainActor in self?.popover.performClose(nil) }
+        }) { monitors.append(outside) }
+        if let inside = NSEvent.addLocalMonitorForEvents(matching: down.union(.keyDown), handler: { [weak self] event in
+            guard let self else { return event }
+            if event.type == .keyDown { if event.keyCode == 53 { self.popover.performClose(nil) }; return event }
+            let own = event.window === self.popover.contentViewController?.view.window
+                || self.items.contains { $0.item.button?.window === event.window }   // a status item's own click toggles it
+            if !own { self.popover.performClose(nil) }
+            return event
+        }) { monitors.append(inside) }
+    }
+
+    nonisolated func popoverDidClose(_ notification: Notification) {
+        Task { @MainActor in
+            self.monitors.forEach(NSEvent.removeMonitor)
+            self.monitors = []
+        }
     }
 
     /// Brings the main window forward, opening it again when it was closed, on the page asked for.
@@ -120,7 +146,11 @@ struct PillDetail: View {
             if [.fiveHour, .week].contains(where: { $0 == topic }), model.fiveHour.estimated || model.week.estimated {
                 Text("Values marked ~ are estimated from this Mac's logs.").font(.callout).foregroundStyle(Theme.secondary)
             }
-            Button("Open in app") { StatusBar.shared.openMain(target(topic)) }.buttonStyle(PillButtonStyle(primary: true))
+            HStack {
+                Button("Open in app") { StatusBar.shared.openMain(target(topic)) }.buttonStyle(PillButtonStyle(primary: true))
+                Spacer()
+                Button("Quit") { NSApp.terminate(nil) }.buttonStyle(PillButtonStyle())
+            }
         }
         .padding(14).frame(width: 320)
         .foregroundStyle(Theme.text).background(Theme.background).tint(Theme.accent)
