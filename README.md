@@ -76,7 +76,7 @@ The address and token you paste are stored in the app's own Keychain item, `io.g
 
 Every ten minutes the app runs Claude Code's command line tool, if installed, with `-p /usage` and reads the 5-hour and weekly percentages and reset times from its answer. The tool uses your Claude Code login and talks to Anthropic; the app reads no login, but running the tool may renew that login, which the Claude desktop app may share. The question uses none of your limit (no model call). It runs in `~/Library/Application Support/ClaudeCodeHelper/usage` with customisations, tools and session saving switched off, and switches itself off if an answer ever involves a model. Each run takes a few seconds and about 200 MB of memory. The tool must be signed in (`claude auth login`) and may update its own files.
 
-This use of `/usage` is undocumented, so an update of Claude Code can break it; the app then falls back to estimates.
+This use of `/usage` is undocumented, so an update of Claude Code can break it; the app then falls back to estimates. Anthropic has not said whether it allows other apps to run the tool this way. Use it at your own risk.
 
 ## Accuracy
 
