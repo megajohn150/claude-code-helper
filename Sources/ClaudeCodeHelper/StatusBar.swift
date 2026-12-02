@@ -76,6 +76,7 @@ final class StatusBar: NSObject, NSPopoverDelegate {
 
     @objc private func clicked(_ sender: NSStatusBarButton) {
         if popover.isShown, shownFor === sender { popover.performClose(nil); return }
+        if popover.isShown { popover.close() }   // another pill: this one goes at once, the new one opens
         guard let pill = items.first(where: { $0.item.button === sender })?.pill else { return }
         let view = PillDetail(pill: pill).environmentObject(AppModel.shared).environment(\.locale, Format.locale)
         let controller = NSHostingController(rootView: view)
@@ -84,6 +85,7 @@ final class StatusBar: NSObject, NSPopoverDelegate {
         shownFor = sender
         popover.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
         watchClicks()
+        watchWorkspace()
     }
 
     // Closing by hand: a click anywhere else, or Escape.
@@ -104,10 +106,26 @@ final class StatusBar: NSObject, NSPopoverDelegate {
         }) { monitors.append(inside) }
     }
 
+    private var workspaceObservers: [NSObjectProtocol] = []
+    /// Another app coming to the front, or another Space, also ends it, as for a system menu.
+    private func watchWorkspace() {
+        guard workspaceObservers.isEmpty else { return }
+        let center = NSWorkspace.shared.notificationCenter
+        let close: @Sendable (Notification) -> Void = { [weak self] note in
+            let id = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
+            if id != Bundle.main.bundleIdentifier { Task { @MainActor in self?.popover.performClose(nil) } }
+        }
+        workspaceObservers = [NSWorkspace.didActivateApplicationNotification, NSWorkspace.activeSpaceDidChangeNotification]
+            .map { center.addObserver(forName: $0, object: nil, queue: .main, using: close) }
+    }
+
     nonisolated func popoverDidClose(_ notification: Notification) {
         Task { @MainActor in
+            guard !self.popover.isShown else { return }   // switching pills closes one and opens the next at once
             self.monitors.forEach(NSEvent.removeMonitor)
             self.monitors = []
+            self.workspaceObservers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
+            self.workspaceObservers = []
         }
     }
 
