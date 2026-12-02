@@ -28,6 +28,10 @@ public enum Resume {
             .first { FileManager.default.isExecutableFile(atPath: $0) }.map { URL(fileURLWithPath: $0) }
     }
 
+    /// The tool's refusal for a session that a running Claude Code already holds (the desktop app or a terminal).
+    /// shortcut: matches the tool's wording; if it changes, its own message is shown instead.
+    public static func alreadyOpen(_ message: String) -> Bool { message.contains("is open in another") }
+
     /// Asks the tool to open the session in the Claude desktop app; the returned text says why it did not.
     public static func open(_ session: String, folder: String, tool: URL) async -> String? {
         // The id comes from a log file and becomes an argument.

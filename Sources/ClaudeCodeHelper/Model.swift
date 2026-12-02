@@ -120,7 +120,18 @@ final class AppModel: ObservableObject {
         guard opening.insert(session.id).inserted else { return }
         openErrors[session.id] = nil
         Task {
-            openErrors[session.id] = await Resume.open(session.id, folder: session.project, tool: tool)
+            var error = await Resume.open(session.id, folder: session.project, tool: tool)
+            if let message = error, Resume.alreadyOpen(message) {
+                // The desktop app lists its own sessions (read for connector names): it already has this one, so go there.
+                if snapshot.installed.connectors[session.id] != nil,
+                   let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.anthropic.claudefordesktop") {
+                    _ = try? await NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration())
+                    error = nil
+                } else {
+                    error = "This session is running in a terminal. Type /desktop there to move it to the Claude app."
+                }
+            }
+            openErrors[session.id] = error
             opening.remove(session.id)
         }
     }

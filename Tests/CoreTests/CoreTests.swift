@@ -597,6 +597,8 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(failed, "--desktop --resume \(id)")
         let refused = await Resume.open("x; rm", folder: "", tool: tool)
         XCTAssertEqual(refused, "This session has no id that can be resumed.")
+        XCTAssertTrue(Resume.alreadyOpen("Session \(id) is open in another terminal. Run /desktop there instead."))
+        XCTAssertFalse(Resume.alreadyOpen("Claude Code ended with status 1."))
     }
 
     func testTriggerOnlyAcceptsTheRealAddress() {
