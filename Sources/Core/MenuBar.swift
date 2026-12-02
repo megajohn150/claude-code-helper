@@ -7,6 +7,19 @@ public struct MenuBarConfig: Codable, Equatable, Sendable {
         case todayCost, monthCost, windowCost, weekCost
         case sessionCost, context, activity
 
+        /// What a click on the figure opens: the limit, the costs, the context or the live sessions.
+        public enum Topic: Sendable { case fiveHour, week, cost, session, context, activity }
+        public var topic: Topic {
+            switch self {
+            case .fiveHourPercent, .fiveHourReset: .fiveHour
+            case .weekPercent, .weekReset: .week
+            case .todayCost, .monthCost, .windowCost, .weekCost: .cost
+            case .sessionCost: .session
+            case .context: .context
+            case .activity: .activity
+            }
+        }
+
         public var title: String {
             switch self {
             case .fiveHourPercent: "5-hour limit used"
@@ -44,6 +57,10 @@ public struct MenuBarConfig: Codable, Equatable, Sendable {
         case dot, bar, slash, space
         var text: String {
             switch self { case .dot: " · "; case .bar: " | "; case .slash: " / "; case .space: "  " }
+        }
+        /// The mark drawn after a figure that another follows; none for plain space.
+        public var mark: String? {
+            switch self { case .dot: "·"; case .bar: "|"; case .slash: "/"; case .space: nil }
         }
     }
     public struct Item: Codable, Equatable, Sendable, Identifiable {
@@ -106,9 +123,11 @@ public struct MenuBarData: Sendable {
 
 extension MenuBarConfig {
     /// The shown elements as text; items with nothing to show (no reset time known, no session yet) are left out.
-    public func parts(_ data: MenuBarData) -> [String] {
-        items.filter(\.on).compactMap { text($0, data) }
+    public func shown(_ data: MenuBarData) -> [(kind: Kind, text: String)] {
+        items.filter(\.on).compactMap { item in text(item, data).map { (item.kind, $0) } }
     }
+
+    public func parts(_ data: MenuBarData) -> [String] { shown(data).map(\.text) }
 
     public func title(_ data: MenuBarData) -> String { parts(data).joined(separator: separator.text) }
 

@@ -50,7 +50,6 @@ private struct Summary: View {
 
 struct MenuPanel: View {
     @EnvironmentObject var model: AppModel
-    @Environment(\.openWindow) private var openWindow
     @AppStorage(Keys.floating) private var floating = false
 
     var body: some View {
@@ -63,10 +62,7 @@ struct MenuPanel: View {
             Rectangle().fill(Theme.border).frame(height: 1)
             Toggle("Floating window", isOn: $floating).toggleStyle(SwitchStyle())
             HStack {
-                Button("Open") {
-                    openWindow(id: "main")
-                    NSApp.activate(ignoringOtherApps: true)
-                }
+                Button("Open") { StatusBar.shared.openMain() }
                 .buttonStyle(PillButtonStyle(primary: true))
                 Spacer()
                 Button("Quit") { NSApp.terminate(nil) }.buttonStyle(PillButtonStyle())

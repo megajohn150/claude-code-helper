@@ -5,7 +5,6 @@ import SwiftUI
 struct HelperApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var model = AppModel.shared
-    @AppStorage(Keys.menuBar) private var menuBar = false
 
     var body: some Scene {
         Window("Claude Code Helper", id: "main") {
@@ -14,19 +13,7 @@ struct HelperApp: App {
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1040, height: 700)
-
-        MenuBarExtra(isInserted: $menuBar) {
-            MenuPanel().environmentObject(model).environment(\.locale, Format.locale)
-        } label: {
-            MenuLabel(model: model)
-        }
-        .menuBarExtraStyle(.window)
     }
-}
-
-private struct MenuLabel: View {
-    @ObservedObject var model: AppModel
-    var body: some View { MenuBarContent(config: model.menuBar, title: model.menuTitle) }
 }
 
 /// The menu bar item ignores padding and drops all but one image and one text, so the whole label is drawn into one template image.
@@ -34,7 +21,7 @@ struct MenuBarContent: View {
     var config: MenuBarConfig
     var title: String
 
-    private static func render(_ content: some View) -> NSImage? {
+    static func render(_ content: some View) -> NSImage? {
         let renderer = ImageRenderer(content: content)
         renderer.scale = NSScreen.main?.backingScaleFactor ?? 2
         guard let image = renderer.nsImage else { return nil }
@@ -44,16 +31,19 @@ struct MenuBarContent: View {
         return image
     }
 
+    /// The chosen icon: a symbol, or Claude's own mark. Without the Claude app there is no mark to read, so the gauge stands in.
+    @ViewBuilder static func iconView(_ icon: MenuBarConfig.Icon) -> some View {
+        if let symbol = icon.symbol { Image(systemName: symbol) }
+        else if icon == .claude {
+            if let mark = ClaudeMark.image { Image(nsImage: mark).renderingMode(.template).resizable().frame(width: 19, height: 19) }
+            else { Image(systemName: "gauge.with.needle") }
+        }
+    }
+
     var body: some View {
         let empty = config.icon == .none && title.isEmpty
-        let symbol = config.icon.symbol ?? (empty ? MenuBarConfig.Icon.gauge.symbol : nil)
         let content = HStack(spacing: 5) {
-            if let symbol { Image(systemName: symbol) }
-            else if config.icon == .claude {
-                // Without the Claude app there is no icon to read: the gauge stands in.
-                if let mark = ClaudeMark.image { Image(nsImage: mark).renderingMode(.template).resizable().frame(width: 19, height: 19) }
-                else { Image(systemName: MenuBarConfig.Icon.gauge.symbol ?? "gauge") }
-            }
+            Self.iconView(empty ? .gauge : config.icon)
             if !title.isEmpty { Text(title) }
         }
         .font(.system(size: 13)).foregroundStyle(.black).fixedSize()
@@ -80,7 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         observer = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.syncPanel(); AppModel.shared.reloadMenuBar() }
         }
-        MainActor.assumeIsolated { syncPanel(); AppModel.shared.reloadMenuBar() }
+        MainActor.assumeIsolated { syncPanel(); AppModel.shared.reloadMenuBar(); StatusBar.shared.start() }
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

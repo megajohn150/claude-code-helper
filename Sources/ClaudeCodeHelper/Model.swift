@@ -32,6 +32,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var account = AccountInfo()
     @Published private(set) var now = Date()
     @Published private(set) var loading = true
+    /// Set by the menu bar pills; the main window shows it and clears it.
+    @Published var requestedSection: Section?
     @Published private(set) var menuBar = MenuBarConfig.legacy(percent: true, countdown: true, cost: false)
     @Published private(set) var liveError: String?
     private var live: (reading: LiveLimits.Reading, date: Date)?

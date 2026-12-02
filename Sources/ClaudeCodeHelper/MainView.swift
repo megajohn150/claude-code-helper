@@ -37,6 +37,7 @@ struct MainView: View {
     @EnvironmentObject var model: AppModel
     @AppStorage(Keys.liveLimits) private var liveLimits = false
     @AppStorage(Keys.keepAwake) private var keepAwake = false
+    @Environment(\.openWindow) private var openWindow
     @State private var section = Section.overview
     @State private var project: String?
 
@@ -67,8 +68,16 @@ struct MainView: View {
         .foregroundStyle(Theme.text)
         .tint(Theme.accent)
         .ignoresSafeArea()
+        .onAppear { showRequested(); StatusBar.shared.openWindow = { openWindow(id: "main") } }
+        .onChange(of: model.requestedSection) { showRequested() }
         .onChange(of: liveLimits) { Task { await model.refresh() } }
         .onChange(of: keepAwake) { Task { await model.refresh() } }
+    }
+
+    private func showRequested() {
+        guard let requested = model.requestedSection else { return }
+        section = requested
+        model.requestedSection = nil
     }
 
     private var sidebar: some View {
