@@ -84,6 +84,11 @@ final class StatusBar: NSObject, NSPopoverDelegate {
         popover.contentViewController = controller
         shownFor = sender
         popover.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
+        // Without this the card opens on the Space of this app's own window, out of sight over a full-screen app.
+        if let window = popover.contentViewController?.view.window {
+            window.collectionBehavior.formUnion([.canJoinAllSpaces, .fullScreenAuxiliary])
+            window.level = .statusBar
+        }
         watchClicks()
         watchWorkspace()
     }
