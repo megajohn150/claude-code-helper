@@ -15,7 +15,7 @@ public enum Tips {
             }
         }
         if let plugin = snapshot.unusedPlugins(limit: 1).first {
-            tips.append("Plugin \(plugin.name) was never used but adds about \(Format.tokens(plugin.tokens)) tokens to every session. See Plugins.")
+            tips.append("Plugin \(plugin.name) was never used but adds about \(Format.tokens(plugin.tokens)) tokens to every session. See the Toolbox.")
         }
         return Array(tips.prefix(limit))
     }

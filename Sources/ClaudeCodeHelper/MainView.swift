@@ -2,7 +2,7 @@ import Core
 import SwiftUI
 
 enum Section: String, CaseIterable, Identifiable {
-    case overview, statistics, report, projects, sessions, schedule, toolbox, plugins, settings   // sidebar order, also ⌘1-⌘9
+    case overview, statistics, report, projects, sessions, schedule, toolbox, settings   // sidebar order, also ⌘1-⌘9
     var id: String { rawValue }
     /// Sidebar heading above the first page of each group; Settings is pinned at the bottom and has none.
     var group: String? {
@@ -22,8 +22,7 @@ enum Section: String, CaseIterable, Identifiable {
         case .schedule: "Schedule"
         case .projects: "Projects"
         case .sessions: "Sessions"
-        case .toolbox: "Skills & Connectors"
-        case .plugins: "Plugins"
+        case .toolbox: "Toolbox"
         case .settings: "Settings"
         }
     }
@@ -36,7 +35,6 @@ enum Section: String, CaseIterable, Identifiable {
         case .projects: "folder"
         case .sessions: "bubble.left.and.bubble.right"
         case .toolbox: "puzzlepiece.extension"
-        case .plugins: "switch.2"
         case .settings: "gearshape"
         }
     }
@@ -73,7 +71,6 @@ struct MainView: View {
                     case .projects: ProjectsView { project = $0; section = .sessions }
                     case .sessions: SessionsView(project: $project)
                     case .toolbox: ToolboxView()
-                    case .plugins: PluginsView()
                     case .settings: SettingsView()
                     }
                 }

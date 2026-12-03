@@ -4,17 +4,31 @@ import SwiftUI
 struct ToolboxView: View {
     @EnvironmentObject var model: AppModel
     @State private var project: String?
+    @AppStorage("toolboxTab") private var stored = "Plugins"
 
     var body: some View {
-        Page(title: "Skills & Connectors") {
+        let tab = ["Plugins", "Skills", "Connectors"].contains(stored) ? stored : "Plugins"
+        let box = toolbox
+        Page(title: "Toolbox") {
+            Segments(label: "Section", selection: Binding(get: { tab }, set: { stored = $0 }),
+                     options: [("Plugins", "Plugins"), ("Skills", "Skills (\(box.skills.count))"),
+                               ("Connectors", "Connectors & MCP servers (\(box.servers.count))")])
+                .frame(maxWidth: 620)
+            if tab == "Plugins" {
+                PluginsPanel()
+            } else {
                 Dropdown(label: "Project", selection: $project, allTitle: "All projects",
                          options: model.snapshot.projects.map { ($0.id, $0.name) })
                 Text("From the latest session of each project. “Used” covers all recorded sessions.")
                     .font(.callout).foregroundStyle(Theme.secondary)
-                Text("A switch changes one value under skillOverrides in your Claude Code user settings; a copy of the file is saved first. New sessions pick it up. Plugin skills have no switch here.")
-                    .font(.callout).foregroundStyle(Theme.secondary)
-                SettingsChange()
-                ToolboxList(toolbox: toolbox, installed: model.snapshot.installed) { model.setSkill($0, on: $1) }
+                if tab == "Skills" {
+                    Text("A switch changes one value under skillOverrides in your Claude Code user settings; a copy of the file is saved first. New sessions pick it up. Plugin skills have no switch here.")
+                        .font(.callout).foregroundStyle(Theme.secondary)
+                    SettingsChange()
+                }
+                ToolboxList(toolbox: box, installed: model.snapshot.installed, setSkill: tab == "Skills" ? { model.setSkill($0, on: $1) } : nil,
+                            forceServers: tab == "Connectors")
+            }
         }
         .toggleStyle(SwitchStyle())
     }
@@ -46,7 +60,10 @@ struct ToolboxList: View {
     var installed: Installed
     /// Set where skills may be switched.
     var setSkill: ((String, Bool) -> Void)?
-    @State private var showServers = false
+    /// Set by the Toolbox page, which has its own tabs; nil shows a picker (the session detail).
+    var forceServers: Bool?
+    @State private var picked = false
+    private var showServers: Bool { forceServers ?? picked }
 
     var body: some View {
         let servers = toolbox.servers.values.sorted { ($0.used ? 0 : 1, $0.name) < ($1.used ? 0 : 1, $1.name) }
@@ -55,8 +72,10 @@ struct ToolboxList: View {
         }
         VStack(alignment: .leading, spacing: 10) {
             if toolbox.isEmpty { Text("Nothing was recorded here.").foregroundStyle(Theme.secondary) }
-            Segments(label: "Show", selection: $showServers,
+            if forceServers == nil {
+            Segments(label: "Show", selection: $picked,
                      options: [(false, "Skills (\(toolbox.skills.count))"), (true, "Connectors & MCP servers (\(servers.count))")])
+            }
             if showServers && !servers.isEmpty {
                 Card {
                     ForEach(servers, id: \.name) { server in
@@ -167,11 +186,12 @@ struct ContextView: View {
     }
 }
 
-struct PluginsView: View {
+/// The Plugins tab of the Toolbox.
+struct PluginsPanel: View {
     @EnvironmentObject var model: AppModel
 
     var body: some View {
-        Page(title: "Plugins") {
+        VStack(alignment: .leading, spacing: 12) {
             Text("A switch changes one value in your Claude Code user settings; a copy of the file is saved first. Nothing is uninstalled. New sessions pick the change up, and a project's own settings can still override it.")
                 .font(.callout).foregroundStyle(Theme.secondary)
             SettingsChange()
@@ -210,6 +230,5 @@ struct PluginsView: View {
             Text("Use and size cover skills, agents and connector tools only. A plugin that works through hooks can show no use and still matter.")
                 .font(.callout).foregroundStyle(Theme.secondary)
         }
-        .toggleStyle(SwitchStyle())
     }
 }
