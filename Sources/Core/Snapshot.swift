@@ -138,6 +138,14 @@ public struct Snapshot: Sendable {
         return (characters, used)
     }
 
+    /// Enabled plugins you can switch off that were never used and put at least `minTokens` into every session, biggest first.
+    public func unusedPlugins(minTokens: Int = 3000, limit: Int = 3) -> [(name: String, tokens: Int)] {
+        installed.managed.filter { $0.enabled && $0.locked == nil }.compactMap { plugin in
+            let usage = pluginUsage(plugin.name)
+            return usage.used || usage.characters / 4 < minTokens ? nil : (plugin.name, usage.characters / 4)
+        }.sorted { $0.tokens > $1.tokens }.prefix(limit).map { $0 }
+    }
+
     public init(files: [String: FileData], installed: Installed = Installed()) {
         self.installed = installed
         var bySession: [String: [FileData]] = [:]

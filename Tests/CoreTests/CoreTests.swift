@@ -445,6 +445,22 @@ final class CoreTests: XCTestCase {
         XCTAssertFalse(Snapshot(files: ["s.jsonl": file]).isWorking(now: now + 60))
     }
 
+    func testUnusedPlugins() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        var file = FileData()
+        (file.sessionID, file.replies) = ("s", [Reply(key: "k", date: now, model: "claude-opus-5-5", tokens: Tokens(input: 1), fast: false, sidechain: false)])
+        file.context = ["skills": ["big:a": 40_000, "mid:a": 20_000, "small:a": 4_000, "used:a": 40_000, "off:a": 40_000, "acct:a": 40_000]]
+        file.toolbox.usedSkills = ["used:a"]
+        var installed = Installed()
+        func plugin(_ name: String, enabled: Bool = true, locked: String? = nil) -> ManagedPlugin {
+            ManagedPlugin(id: "\(name)@m", enabled: enabled, version: "1", locked: locked)
+        }
+        installed.managed = [plugin("small"), plugin("mid"), plugin("big"), plugin("used"), plugin("off", enabled: false), plugin("acct", locked: "account")]
+        let found = Snapshot(files: ["s.jsonl": file], installed: installed).unusedPlugins()
+        XCTAssertEqual(found.map(\.name), ["big", "mid"], "biggest first; small, used, off and locked ones are left out")
+        XCTAssertEqual(found.first?.tokens, 10_000)
+    }
+
     func testStuck() throws {
         let end = Date(timeIntervalSince1970: 1_800_000_000)
         var session = Session(id: "s", title: "t", project: "/a", start: end, end: end, cost: 0, context: 0, costByModel: [:], messages: [], toolbox: Toolbox())

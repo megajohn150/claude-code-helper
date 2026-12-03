@@ -175,6 +175,18 @@ struct PluginsView: View {
             Text("A switch changes one value in your Claude Code user settings; a copy of the file is saved first. Nothing is uninstalled. New sessions pick the change up, and a project's own settings can still override it.")
                 .font(.callout).foregroundStyle(Theme.secondary)
             SettingsChange()
+            let unused = model.snapshot.unusedPlugins()
+            if !unused.isEmpty {
+                Card {
+                    Text("Worth a look").font(Theme.serif(15))
+                    ForEach(unused, id: \.name) { item in
+                        Text("\(item.name) adds about \(Format.tokens(item.tokens)) tokens to every session and was never used.").font(.callout)
+                    }
+                    Text("Together about \(Format.tokens(unused.reduce(0) { $0 + $1.tokens })) tokens. Switch them off below if you do not need them; plugins that work through hooks can show no use and still matter.")
+                        .font(.caption).foregroundStyle(Theme.secondary)
+                }
+                .frame(maxWidth: 620)
+            }
             ForEach(model.snapshot.installed.managed) { plugin in
                 let usage = model.snapshot.pluginUsage(plugin.name)
                 Card {

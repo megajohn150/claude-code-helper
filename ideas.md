@@ -29,7 +29,6 @@ Rules that apply to every item: English only in the app and the repository; use 
 
 ### Advice
 
-- **Unused plugins and bloated start context (45), S.** Concrete tips from data the app already has (`Snapshot.pluginUsage`, `Session.loaded`, `startContext`): "plugin X adds about 12k tokens to every session and was never used", with a button that leads to its switch.
 - **"What to do now" card (50), S.** One to three current tips at the top of the Overview, e.g. a prompt cache that expires in 3 minutes, a limit at 80% with time left, an unused plugin. Hidden when there is nothing to say.
 
 ### Menu bar and floating window
