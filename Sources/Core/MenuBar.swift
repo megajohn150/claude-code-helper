@@ -89,6 +89,12 @@ public struct MenuBarConfig: Codable, Equatable, Sendable {
                               Item(.todayCost, on: cost)])
     }
 
+    /// What the floating window shows until the user chooses: the limits, today's cost and the context, each with its own label.
+    public static var floatingDefault: MenuBarConfig {
+        let on: Set<Kind> = [.fiveHourPercent, .fiveHourReset, .weekPercent, .todayCost, .context]
+        return MenuBarConfig(items: Kind.allCases.map { Item($0, on: on.contains($0), detail: .full) })
+    }
+
     /// Every kind exactly once (a later version may add kinds), margins in range.
     public mutating func normalize() {
         var seen = Set<Kind>()

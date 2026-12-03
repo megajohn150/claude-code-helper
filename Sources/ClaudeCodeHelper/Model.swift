@@ -9,6 +9,10 @@ enum Keys {
     static let menuCost = "menuShowCost"
     static let menuConfig = "menuBarConfig"   // JSON of MenuBarConfig; the three keys above only seed it
     static let floating = "floatingEnabled"
+    static let floatingConfig = "floatingConfig"   // JSON of MenuBarConfig (figures only)
+    static let floatingOpacity = "floatingOpacity"
+    static let floatingClickThrough = "floatingClickThrough"
+    static let floatingHideForClaude = "floatingHideForClaude"
     static let liveLimits = "liveUsage"   // not the old key: it consented to something else, so this starts off
     static let liveSpent = "liveUsageSpent"
     static let planPrice = "planPriceOverride" // 0 = detect

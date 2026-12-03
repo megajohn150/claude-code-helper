@@ -76,6 +76,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         observer = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.syncPanel(); AppModel.shared.reloadMenuBar() }
         }
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.applyPanelState() }
+        }
         MainActor.assumeIsolated { syncPanel(); AppModel.shared.reloadMenuBar(); StatusBar.shared.start() }
     }
 
@@ -120,11 +123,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             panel.setFrameAutosaveName("floating")
             self.panel = panel
-            panel.orderFrontRegardless()
         } else if !wanted, let panel {
             self.panel = nil
             panel.close()
         }
+        applyPanelState()
+    }
+
+    /// Opacity, click-through and hiding while the Claude app is in front; follows the settings and the front app.
+    @MainActor private func applyPanelState() {
+        guard let panel else { return }
+        // The number of rows follows the settings: keep the top-left corner where it is.
+        if let fit = panel.contentView?.fittingSize, fit != panel.frame.size, fit.height > 0 {
+            let top = NSPoint(x: panel.frame.minX, y: panel.frame.maxY)
+            panel.setContentSize(fit)
+            panel.setFrameTopLeftPoint(top)
+        }
+        let defaults = UserDefaults.standard
+        panel.alphaValue = defaults.object(forKey: Keys.floatingOpacity) as? Double ?? 1
+        panel.ignoresMouseEvents = defaults.bool(forKey: Keys.floatingClickThrough)
+        let hide = defaults.bool(forKey: Keys.floatingHideForClaude)
+            && NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.anthropic.claudefordesktop"
+        if hide { panel.orderOut(nil) } else if !panel.isVisible { panel.orderFrontRegardless() }
     }
 }
 

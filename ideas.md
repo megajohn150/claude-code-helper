@@ -27,10 +27,6 @@ Rules that apply to every item: English only in the app and the repository; use 
   - Show "Hooks are disabled by your settings" when `disableAllHooks` is set. The same events also report `idle_prompt`, `elicitation_dialog`, `agent_needs_input` and sign-in problems.
   - Unverified: whether the desktop app's own permission dialog fires this hook (the docs say hooks fire in Desktop). Test before building the UI. Edits the user's config: needs the author's consent and an Opus review.
 
-### Menu bar and floating window
-
-- **Configurable floating window (73), M.** Choose its figures (reuse `MenuBarConfig` and the menu bar editor), opacity, click-through, and hide it while the Claude app is in front or full screen.
-
 ### Layout and design
 
 - **Grouped sidebar (76), S.** Section headings, e.g. Monitor (Overview, Statistics), Work (Projects, Sessions), Plan (Schedule), Setup (Skills, Plugins), with Settings pinned at the bottom. Keep ⌘1–⌘9 working.

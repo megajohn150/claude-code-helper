@@ -77,7 +77,9 @@ struct MenuPanel: View {
 }
 
 struct FloatingView: View {
+    @EnvironmentObject var model: AppModel
     @AppStorage(Keys.floating) private var floating = false
+    @AppStorage(Keys.floatingConfig) private var stored = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
@@ -91,11 +93,21 @@ struct FloatingView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Close floating window")
             }
-            Summary()
+            let data = model.menuData
+            let rows = FloatingEditor.config(stored).shown(data)
+            ForEach(rows, id: \.kind) { row in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(row.text).font(Theme.mono(12, .semibold))
+                    if let window = [MenuBarConfig.Kind.fiveHourPercent: data.fiveHour, .weekPercent: data.week][row.kind], let percent = window.percent {
+                        Bar(fraction: percent / 100).accessibilityHidden(true)
+                    }
+                }
+            }
+            if rows.isEmpty { Text("Nothing selected").foregroundStyle(Theme.secondary) }
         }
         .font(.callout)
         .padding(14)
-        .frame(width: 220)
+        .frame(width: 240, alignment: .leading)
         .foregroundStyle(Theme.text)
         .background(Theme.background, in: RoundedRectangle(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.border))

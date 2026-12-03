@@ -504,9 +504,7 @@ struct SettingsView: View {
     var body: some View {
         Page(title: "Settings") {
             group("Menu bar") { MenuBarEditor() }
-            group("Floating window") {
-                Toggle("Floating window (always on top)", isOn: $floating)
-            }
+            group("Floating window") { FloatingEditor() }
             group("Plan") {
                 HStack {
                     Text("Price, USD per month (0 = detect)")

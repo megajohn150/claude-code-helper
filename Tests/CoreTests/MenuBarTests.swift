@@ -40,6 +40,12 @@ final class MenuBarIconTests: XCTestCase {
         XCTAssertNil(MenuBarConfig.Icon.ring.symbol)
     }
 
+    func testFloatingDefault() {
+        let config = MenuBarConfig.floatingDefault
+        XCTAssertEqual(config.items.filter(\.on).map(\.kind), [.fiveHourPercent, .fiveHourReset, .weekPercent, .todayCost, .context])
+        XCTAssertTrue(config.items.allSatisfy { $0.detail == .full })
+    }
+
     func testOldIconNameStillLoads() throws {
         var config = MenuBarConfig.legacy(percent: true, countdown: false, cost: false)
         config.icon = .bolt
