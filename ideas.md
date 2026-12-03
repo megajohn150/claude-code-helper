@@ -27,9 +27,6 @@ Rules that apply to every item: English only in the app and the repository; use 
   - Show "Hooks are disabled by your settings" when `disableAllHooks` is set. The same events also report `idle_prompt`, `elicitation_dialog`, `agent_needs_input` and sign-in problems.
   - Unverified: whether the desktop app's own permission dialog fires this hook (the docs say hooks fire in Desktop). Test before building the UI. Edits the user's config: needs the author's consent and an Opus review.
 
-### Layout and design
-
-
 ### Release
 
 - **Signed and notarized release (103), M.** Needs the paid Apple Developer Program (99 USD a year), a Developer ID Application certificate and a notarization password the author stores in the Keychain themselves. Then `scripts/build.sh` signs with the hardened runtime, makes a DMG with `hdiutil`, notarizes with `notarytool` and staples. Check that running `claude`, `/usr/bin/script`, the Keychain and notifications still work under the hardened runtime. GitHub Releases needs a remote (there is none yet); a Homebrew tap is a small extra repository. Notarization is "out of scope" in `docs/intent/claude-code-helper.md`: update that first. Free fallback: publish the ad-hoc signed build with "Open Anyway" instructions in the README.
