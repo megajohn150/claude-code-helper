@@ -39,7 +39,7 @@ struct StatisticsView: View {
         let folder = scope == .project ? project?.id : nil
         let narrowed = session != nil || folder != nil || since != nil
         let s = model.snapshot.statistics(session: session?.id, project: folder, since: since, now: model.now)
-        let tabs = ["Cost", "Context"] + (session == nil ? ["Activity"] : []) + ["Tools", "Files"]
+        let tabs = (narrowed ? [] : ["This week"]) + ["Cost", "Context"] + (session == nil ? ["Activity"] : []) + ["Tools", "Files"]
         Page(title: "Statistics") {
             Segments(label: "Scope", selection: $scope, options: [(.all, "All"), (.project, "One project"), (.session, "One session")]).frame(maxWidth: 420)
             if scope == .project {
@@ -66,6 +66,7 @@ struct StatisticsView: View {
                 Segments(label: "Section", selection: Binding(get: { tabs.contains(tab) ? tab : "Cost" }, set: { tab = $0 }),
                          options: tabs.map { ($0, $0) })
                 switch tabs.contains(tab) ? tab : "Cost" {
+                case "This week": ReportPanel()
                 case "Context": context(s, session)
                 case "Activity": activity(s)
                 case "Tools": usage(s)

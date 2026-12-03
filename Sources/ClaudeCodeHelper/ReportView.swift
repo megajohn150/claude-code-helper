@@ -1,13 +1,14 @@
 import Core
 import SwiftUI
 
-struct ReportView: View {
+/// The "This week" tab of Statistics: the last 7 days and the all-time records.
+struct ReportPanel: View {
     @EnvironmentObject var model: AppModel
 
     var body: some View {
         let report = model.snapshot.report(now: model.now)
         let records = model.snapshot.records()
-        Page(title: "Report") {
+        VStack(alignment: .leading, spacing: 12) {
             Card {
                 Text("Last 7 days, API prices").font(Theme.serif(15))
                 Text(Format.money(report.cost)).font(Theme.mono(32, .semibold))
@@ -32,7 +33,7 @@ struct ReportView: View {
                 }
             }
             Card {
-                Text("Records").font(Theme.serif(15))
+                Text("Records, all time").font(Theme.serif(15))
                 if let day = records.day {
                     line("Busiest day, \(day.day.formatted(.dateTime.day().month(.abbreviated).locale(Format.locale)))", day.cost)
                 }
