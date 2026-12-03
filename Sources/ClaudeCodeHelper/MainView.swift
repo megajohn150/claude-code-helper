@@ -133,6 +133,7 @@ struct LimitCard: View {
     var cost: Double
     var now: Date
     var length: TimeInterval
+    var budget: DayBudget?   // the weekly card only
 
     var body: some View {
         Card {
@@ -150,9 +151,17 @@ struct LimitCard: View {
                 Text("\(window.estimated ? "resets about" : "resets") \(Format.date(resets))" + (window.percent == nil ? "" : " · \(Format.duration(resets.timeIntervalSince(now)))"))
                     .font(.callout).foregroundStyle(Theme.secondary)
             }
-            if length == Limits.weekLength, let pace = Limits.pace(window, length: length, now: now) {
-                Text("\(Int(pace.gone * 100))% of the week gone · about \(Int(pace.perDay.rounded()))% a day, today included")
-                    .font(.callout).foregroundStyle(Theme.secondary)
+            if length == Limits.weekLength, let gone = Limits.pace(window, length: length, now: now), let percent = window.percent {
+                Text("\(Int(gone * 100))% of the week gone").font(.callout).foregroundStyle(Theme.secondary)
+                if let budget, let day = budget.today(percent: percent) {
+                    let text = day.used > day.budget
+                        ? "Daily budget exceeded: \(Int(day.used.rounded()))% used of \(Int(day.budget.rounded()))% today"
+                        : "\(Int(day.budget.rounded()))% a day today · \(Int(day.used.rounded()))% used, \(Int((day.budget - day.used).rounded()))% left"
+                    Text(text).font(.callout.weight(day.used > day.budget ? .semibold : .regular))
+                        .foregroundStyle(day.used > day.budget ? Theme.danger : Theme.secondary)
+                } else if budget != nil {
+                    Text("The week renewed today: a daily budget starts tomorrow").font(.callout).foregroundStyle(Theme.secondary)
+                }
             }
             if let full = Limits.fullAt(window, length: length, now: now) {
                 Text("At this pace full \(Format.date(full))").font(.callout.weight(.semibold)).foregroundStyle(Theme.danger)
@@ -174,7 +183,7 @@ struct OverviewView: View {
                 }
                 HStack(spacing: 12) {
                     LimitCard(title: "5-hour window", window: model.fiveHour, cost: model.windowCost, now: model.now, length: Limits.session)
-                    LimitCard(title: "This week", window: model.week, cost: model.weekCost, now: model.now, length: Limits.weekLength)
+                    LimitCard(title: "This week", window: model.week, cost: model.weekCost, now: model.now, length: Limits.weekLength, budget: model.weekBudget)
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 limitNote

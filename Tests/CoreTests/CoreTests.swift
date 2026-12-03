@@ -416,23 +416,49 @@ final class CoreTests: XCTestCase {
     }
 
     func testPace() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func gone(_ percent: Double?, left: TimeInterval, estimated: Bool = false) -> Double? {
+            Limits.pace(LimitWindow(percent: percent, resets: now + left, estimated: estimated), length: Limits.weekLength, now: now)
+        }
+        XCTAssertEqual(try XCTUnwrap(gone(40, left: 4 * 86400)), 3.0 / 7, accuracy: 1e-9)
+        XCTAssertNil(gone(nil, left: 86400), "no percent")
+        XCTAssertNil(gone(60, left: 86400, estimated: true))
+        XCTAssertNil(gone(60, left: 8 * 86400), "reset further away than the window")
+    }
+
+    func testDayBudget() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
         func at(_ day: Int, _ hour: Int) -> Date { calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour))! }
-        func pace(_ percent: Double?, now: Date, resets: Date, estimated: Bool = false) -> (gone: Double, perDay: Double)? {
-            Limits.pace(LimitWindow(percent: percent, resets: resets, estimated: estimated), length: Limits.weekLength, now: now, calendar: calendar)
+        let sunday = at(6, 15), nextSunday = at(13, 15)   // Dec 3 is a Thursday
+        func update(_ prior: DayBudget?, _ percent: Double, _ now: Date, resets: Date) -> DayBudget {
+            DayBudget.update(prior, percent: percent, resets: resets, now: now, calendar: calendar)
         }
-        // Thursday morning, reset on Sunday evening: Thu, Fri, Sat and Sun share the 60% that is left.
-        let p = try XCTUnwrap(pace(40, now: at(3, 8), resets: at(6, 18)))
-        XCTAssertEqual(p.perDay, 15, accuracy: 1e-9)
-        XCTAssertEqual(p.gone, 1 - (3 * 24 + 10) / 168.0, accuracy: 1e-9)
-        XCTAssertEqual(try XCTUnwrap(pace(40, now: at(3, 23), resets: at(6, 18))).perDay, 15, accuracy: 1e-9, "today counts until midnight")
-        XCTAssertEqual(try XCTUnwrap(pace(40, now: at(3, 8), resets: at(7, 0))).perDay, 15, accuracy: 1e-9, "a reset at midnight does not count its own day")
-        XCTAssertEqual(try XCTUnwrap(pace(40, now: at(6, 8), resets: at(6, 18))).perDay, 60, accuracy: 1e-9, "last day")
-        XCTAssertNil(pace(nil, now: at(3, 8), resets: at(6, 18)), "no percent")
-        XCTAssertNil(pace(60, now: at(3, 8), resets: at(6, 18), estimated: true))
-        XCTAssertNil(pace(60, now: at(3, 8), resets: at(12, 18)), "reset further away than the window")
-        XCTAssertEqual(try XCTUnwrap(pace(120, now: at(3, 8), resets: at(6, 18))).perDay, 0, "never negative")
+        XCTAssertEqual(Limits.daysLeft(until: sunday, now: at(3, 23), calendar: calendar), 4, "Thu, Fri, Sat, Sun")
+        XCTAssertEqual(Limits.daysLeft(until: at(7, 0), now: at(3, 8), calendar: calendar), 4, "a reset at midnight does not count its own day")
+        XCTAssertEqual(Limits.daysLeft(until: sunday, now: at(6, 8), calendar: calendar), 1)
+
+        // Thursday: 40% used at the start, 15% a day. Using 30% during the day does not change it.
+        var day = update(nil, 40, at(3, 6), resets: sunday)
+        XCTAssertEqual(day.budget, 15)
+        day = update(day, 70, at(3, 20), resets: sunday)
+        XCTAssertEqual(day.budget, 15)
+        let used = try XCTUnwrap(day.today(percent: 70))
+        XCTAssertEqual(used.used, 30)
+        XCTAssertGreaterThan(used.used, used.budget, "exceeded")
+        // Friday: the start is the last percent of Thursday.
+        let friday = update(day, 72, at(4, 7), resets: sunday)
+        XCTAssertEqual(friday.start, 70)
+        XCTAssertEqual(try XCTUnwrap(friday.budget), 10, accuracy: 1e-9, "30% left over 3 days")
+        // The week renews on Sunday at 15:00: no budget that day, Monday counts from the last percent.
+        let renewed = update(friday, 2, at(6, 16), resets: nextSunday)
+        XCTAssertNil(renewed.budget)
+        XCTAssertNil(renewed.today(percent: 2))
+        let monday = update(renewed, 5, at(7, 8), resets: nextSunday)
+        XCTAssertEqual(monday.start, 2)
+        XCTAssertEqual(try XCTUnwrap(monday.budget), 98.0 / 7, accuracy: 1e-9)
+        // After days without the app the first percent seen is the start.
+        XCTAssertEqual(update(day, 80, at(5, 9), resets: sunday).start, 80)
     }
 
     func testWorking() {

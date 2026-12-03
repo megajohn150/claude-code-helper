@@ -161,7 +161,7 @@ struct PillDetail: View {
         VStack(alignment: .leading, spacing: 12) {
             switch topic {
             case .fiveHour: LimitCard(title: "5-hour window", window: model.fiveHour, cost: model.windowCost, now: model.now, length: Limits.session)
-            case .week: LimitCard(title: "This week", window: model.week, cost: model.weekCost, now: model.now, length: Limits.weekLength)
+            case .week: LimitCard(title: "This week", window: model.week, cost: model.weekCost, now: model.now, length: Limits.weekLength, budget: model.weekBudget)
             case .cost: costs
             case .session, .context: latest(contextFirst: topic == .context)
             case .activity: activity

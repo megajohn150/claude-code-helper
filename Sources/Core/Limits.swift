@@ -73,15 +73,18 @@ public enum Limits {
         return full < resets ? full : nil
     }
 
-    /// Share of the window already gone (0-1) and the percent of the limit still free per calendar day left, today included
-    /// (a day counts until midnight, and the reset day counts unless the reset is at midnight); nil without a reported percent and reset.
-    public static func pace(_ window: LimitWindow, length: TimeInterval, now: Date, calendar: Calendar = .current) -> (gone: Double, perDay: Double)? {
-        guard let percent = window.percent, let resets = window.resets, !window.estimated else { return nil }
+    /// Share of the window already gone (0-1); nil without a reported percent and reset.
+    public static func pace(_ window: LimitWindow, length: TimeInterval, now: Date) -> Double? {
+        guard window.percent != nil, let resets = window.resets, !window.estimated else { return nil }
         let left = resets.timeIntervalSince(now)
-        guard left > 0, left <= length else { return nil }
+        return left > 0 && left <= length ? 1 - left / length : nil
+    }
+
+    /// Calendar days left, today included (a day counts until midnight, the reset day counts unless the reset is at midnight); at least 1.
+    public static func daysLeft(until resets: Date, now: Date, calendar: Calendar = .current) -> Int {
         let resetDay = calendar.startOfDay(for: resets)
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: resetDay).day! + (resets > resetDay ? 1 : 0)
-        return (1 - left / length, max(0, 100 - percent) / Double(max(1, days)))
+        return max(1, days)
     }
 
     /// A window starts with the first message after the previous one ended.
@@ -109,5 +112,42 @@ public enum Limits {
         }
         if reset <= now { reset += (floor(now.timeIntervalSince(reset) / weekLength) + 1) * weekLength }
         return LimitWindow(percent: nil, resets: reset, estimated: true)
+    }
+}
+
+/// The share of the weekly limit that may go today, fixed at the start of the day so use during the day does not move it.
+public struct DayBudget: Codable, Equatable, Sendable {
+    public var day: Date          // start of the day this budget is for
+    public var resets: Date       // the week it was made in
+    public var start: Double?     // percent used when the day began; nil on the day the week renewed
+    public var budget: Double?    // percent that may go today; nil on the day the week renewed
+    public var last: Double       // latest percent seen
+
+    /// Percent used today and what is left of the budget (negative once it is exceeded); nil without a budget.
+    public func today(percent: Double) -> (used: Double, budget: Double)? {
+        guard let start, let budget else { return nil }
+        return (max(0, percent - start), budget)
+    }
+
+    /// shortcut: the start is the last percent seen yesterday, or the first one seen today when the app was off; upgrade by recording percents over time.
+    public static func update(_ prior: DayBudget?, percent: Double, resets: Date, now: Date, calendar: Calendar = .current) -> DayBudget {
+        let today = calendar.startOfDay(for: now)
+        let sameWeek = prior.map { abs($0.resets.timeIntervalSince(resets)) < 3600 } ?? false
+        if var prior, prior.day == today {
+            // The week renewed today: no budget until tomorrow.
+            if !sameWeek { return DayBudget(day: today, resets: resets, start: nil, budget: nil, last: percent) }
+            prior.last = percent
+            return prior
+        }
+        var start = percent
+        var renewedToday = false
+        if let prior {
+            let yesterday = calendar.date(byAdding: .day, value: -1, to: today)
+            if sameWeek, prior.day == yesterday { start = prior.last }
+            if !sameWeek, calendar.isDate(prior.resets, inSameDayAs: now) { renewedToday = true }
+        }
+        if renewedToday { return DayBudget(day: today, resets: resets, start: nil, budget: nil, last: percent) }
+        let budget = max(0, 100 - start) / Double(Limits.daysLeft(until: resets, now: now, calendar: calendar))
+        return DayBudget(day: today, resets: resets, start: start, budget: budget, last: percent)
     }
 }

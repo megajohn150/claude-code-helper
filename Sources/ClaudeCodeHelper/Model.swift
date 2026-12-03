@@ -32,6 +32,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var account = AccountInfo()
     @Published private(set) var now = Date()
     @Published private(set) var loading = true
+    @Published private(set) var weekBudget = UserDefaults.standard.data(forKey: "weekBudget").flatMap { try? JSONDecoder().decode(DayBudget.self, from: $0) }
     /// Set by the menu bar pills; the main window shows it and clears it.
     @Published var requestedSection: Section?
     /// A session another page wants shown on the Sessions page.
@@ -152,6 +153,10 @@ final class AppModel: ObservableObject {
         if let live { info.apply(fiveHour: live.reading.fiveHour, week: live.reading.week, fetched: live.date) }
         account = info
         now = Date()
+        if let percent = week.percent, let resets = week.resets, !week.estimated {
+            weekBudget = DayBudget.update(weekBudget, percent: percent, resets: resets, now: now)
+            UserDefaults.standard.set(try? JSONEncoder().encode(weekBudget), forKey: "weekBudget")
+        }
         loading = false
         keepAwake()
         await notify()
