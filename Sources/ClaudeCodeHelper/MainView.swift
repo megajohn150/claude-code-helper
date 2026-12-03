@@ -348,6 +348,7 @@ struct ProjectsView: View {
 
     var body: some View {
         let top = model.snapshot.projects.first?.cost ?? 0
+        let work = model.snapshot.workTimes(now: model.now)
         Page(title: "Projects") {
                 ForEach(model.snapshot.projects) { project in
                     Button { open(project.id) } label: {
@@ -358,6 +359,10 @@ struct ProjectsView: View {
                                 Text(Format.money(project.cost)).font(Theme.mono(15, .semibold))
                             }
                             Bar(fraction: top > 0 ? project.cost / top : 0, warns: false).accessibilityHidden(true)
+                            if let time = work[project.id] {
+                                Text("worked: today \(Format.hours(time.today)) · this month \(Format.hours(time.month)) · all \(Format.hours(time.total))")
+                                    .font(Theme.mono(12)).foregroundStyle(Theme.secondary)
+                            }
                             Text("\("sessions"): \(project.sessions) · \(Format.date(project.last)) · \(project.id)")
                                 .font(Theme.caption).foregroundStyle(Theme.secondary).lineLimit(1).truncationMode(.middle)
                         }

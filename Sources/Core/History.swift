@@ -40,3 +40,25 @@ extension Snapshot {
         return result
     }
 }
+
+public struct WorkTime: Sendable, Equatable {
+    public var today: TimeInterval = 0
+    public var month: TimeInterval = 0
+    public var total: TimeInterval = 0
+}
+
+extension Snapshot {
+    /// Working time per project (`Message.worked`: pauses over 10 minutes left out), by the day of the prompt.
+    public func workTimes(now: Date, calendar: Calendar = .current) -> [String: WorkTime] {
+        let month = calendar.dateInterval(of: .month, for: now)?.start ?? .distantPast
+        var result: [String: WorkTime] = [:]
+        for session in sessions {
+            for message in session.messages where message.worked > 0 {
+                result[session.project, default: WorkTime()].total += message.worked
+                if message.date >= month { result[session.project]!.month += message.worked }
+                if calendar.isDate(message.date, inSameDayAs: now) { result[session.project]!.today += message.worked }
+            }
+        }
+        return result
+    }
+}

@@ -19,6 +19,11 @@ public enum Format {
         if minutes >= 1440 { return "\(minutes / 1440)d \(minutes % 1440 / 60)h" }
         return minutes >= 60 ? "\(minutes / 60)h \(String(format: "%02d", minutes % 60))m" : "\(minutes)m"
     }
+    /// Working time in hours however long ("14h 20m"), unlike `duration`, which switches to days.
+    public static func hours(_ seconds: TimeInterval) -> String {
+        let minutes = max(0, Int(seconds) / 60)
+        return minutes >= 60 ? "\(minutes / 60)h \(String(format: "%02d", minutes % 60))m" : "\(minutes)m"
+    }
     public static let locale = Locale(identifier: "en_GB")
     public static func date(_ date: Date) -> String {
         date.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(locale))

@@ -39,7 +39,6 @@ Rules that apply to every item: English only in the app and the repository; use 
 ## From the solo review
 
 - **Ring icon (solo 3).** Same as the ring icon above.
-- **Time per project (solo 25), S.** Working time per project per day and month, shown on the project and in Projects. No export. The data exists (`Message.worked`, pauses over 10 minutes left out).
 
 ## Maybe (the author is not sure yet)
 

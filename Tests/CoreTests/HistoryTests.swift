@@ -37,4 +37,17 @@ final class HistoryTests: XCTestCase {
         XCTAssertEqual(day.families, ["opus": 4, "haiku": 2, "other": 1])
         XCTAssertEqual(Pricing.family("claude-sonnet-5-5"), "sonnet")
     }
+
+    func testWorkTimesPerProjectByDayAndMonth() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        func at(_ day: String) -> Date { ISO8601DateFormatter().date(from: day + "T12:00:00Z")! }
+        func message(_ day: String, _ worked: TimeInterval) -> Message { var m = Message(id: day, date: at(day)); m.worked = worked; return m }
+        var snapshot = Snapshot()
+        snapshot.sessions = [Session(id: "a", title: "", project: "/p", start: at("2026-11-01"), end: at("2026-12-02"), cost: 0, context: 0,
+                                     costByModel: [:], messages: [message("2026-11-20", 600), message("2026-12-01", 300), message("2026-12-02", 120)], toolbox: Toolbox())]
+        let time = snapshot.workTimes(now: at("2026-12-02"), calendar: calendar)["/p"]
+        XCTAssertEqual(time, WorkTime(today: 120, month: 420, total: 1020))
+        XCTAssertEqual(Format.hours(86_400 + 3_600), "25h 00m")
+    }
 }
