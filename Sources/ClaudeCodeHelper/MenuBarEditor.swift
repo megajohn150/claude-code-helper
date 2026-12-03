@@ -65,7 +65,7 @@ struct FigureList: View {
     }
 
     var body: some View {
-        HStack(spacing: 8) { Text("Figures").font(.callout.weight(.semibold)); InfoButton(text: help) }.padding(.top, 4)
+        HStack(spacing: 8) { Text("Figures").font(Theme.callout.weight(.semibold)); InfoButton(text: help) }.padding(.top, 4)
         ForEach(config.items) { item in
             HStack(spacing: 10) {
                 Toggle(item.kind.title, isOn: Binding(get: { item.on }, set: { value in edit { $0.set(item.kind) { $0.on = value } } }))
@@ -83,7 +83,7 @@ struct FigureList: View {
         let index = config.items.firstIndex { $0.kind == kind } ?? 0
         let possible = config.items.indices.contains(index + offset)
         return Button { edit { $0.move(kind, by: offset) } } label: {
-            Image(systemName: symbol).font(.caption.weight(.bold)).foregroundStyle(Theme.secondary)
+            Image(systemName: symbol).font(Theme.caption.weight(.bold)).foregroundStyle(Theme.secondary)
                 .frame(width: 24, height: 24).background(Theme.card, in: Circle()).contentShape(Circle())
         }
         .buttonStyle(.plain).opacity(possible ? 1 : 0.3).disabled(!possible).accessibilityLabel(label)

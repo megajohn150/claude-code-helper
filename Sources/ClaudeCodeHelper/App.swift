@@ -74,12 +74,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         observer = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.syncPanel(); AppModel.shared.reloadMenuBar() }
+            MainActor.assumeIsolated { self?.syncPanel(); AppModel.shared.reloadMenuBar(); Self.applyAppearance() }
         }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.applyPanelState() }
         }
-        MainActor.assumeIsolated { syncPanel(); AppModel.shared.reloadMenuBar(); StatusBar.shared.start() }
+        MainActor.assumeIsolated { syncPanel(); AppModel.shared.reloadMenuBar(); StatusBar.shared.start(); Self.applyAppearance() }
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
@@ -99,6 +99,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         open()
         NSApp.activate(ignoringOtherApps: true)
         return false
+    }
+
+    /// System follows macOS; Light and Dark pin the app's windows, panels and menu bar cards.
+    @MainActor private static func applyAppearance() {
+        let name: NSAppearance.Name? = ["light": .aqua, "dark": .darkAqua][UserDefaults.standard.string(forKey: Keys.appearance) ?? ""]
+        let wanted = name.flatMap(NSAppearance.init(named:))
+        if NSApp.appearance != wanted { NSApp.appearance = wanted }
     }
 
     @MainActor private func syncPanel() {

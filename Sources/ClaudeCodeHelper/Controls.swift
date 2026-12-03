@@ -15,7 +15,7 @@ struct Page<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 14) {
+            LazyVStack(alignment: .leading, spacing: Theme.gap) {
                 PageTitle(text: title)
                 content
             }
@@ -50,7 +50,7 @@ struct PillButtonStyle: ButtonStyle {
     var primary = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.callout.weight(.semibold))
+            .font(Theme.callout.weight(.semibold))
             .foregroundStyle(primary ? Color(.sRGB, red: 0.1, green: 0.09, blue: 0.08) : Theme.text)
             .padding(.horizontal, 14).padding(.vertical, 6)
             .background(primary ? Theme.accent : Theme.card, in: Capsule())
@@ -68,7 +68,7 @@ struct Segments<Value: Hashable>: View {
         HStack(spacing: 3) {
             ForEach(options, id: \.0) { value, title in
                 Button { selection = value } label: {
-                    Text(title).font(.callout.weight(.medium)).lineLimit(1)
+                    Text(title).font(Theme.callout.weight(.medium)).lineLimit(1)
                         .frame(maxWidth: .infinity).padding(.vertical, 6)
                         .foregroundStyle(selection == value ? Theme.accentText : Theme.secondary)
                         .background(selection == value ? Theme.accent.opacity(0.18) : .clear, in: Capsule())
@@ -176,7 +176,7 @@ struct Dropdown: View {
         Button { open.toggle() } label: {
             HStack(spacing: 8) {
                 Text(options.first { $0.0 == selection }?.1 ?? allTitle ?? "").lineLimit(1)
-                Image(systemName: "chevron.down").font(.caption.weight(.bold))
+                Image(systemName: "chevron.down").font(Theme.caption.weight(.bold))
             }
         }
         .buttonStyle(PillButtonStyle())
@@ -185,7 +185,7 @@ struct Dropdown: View {
             VStack(spacing: 0) {
                 if searchable {
                     TextField("Search", text: $query)
-                        .textFieldStyle(.plain).font(.body).focused($searching)
+                        .textFieldStyle(.plain).font(Theme.body).focused($searching)
                         .onSubmit { if let first = shown.first { (selection, open) = (first.0, false) } }
                         .padding(.horizontal, 10).padding(.vertical, 6)
                         .background(Theme.card, in: RoundedRectangle(cornerRadius: 8))
@@ -225,7 +225,7 @@ struct Expandable<Label: View>: View {
         VStack(alignment: .leading, spacing: 4) {
             Button { open.toggle() } label: {
                 HStack(spacing: 8) {
-                    Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(Theme.accentText)
+                    Image(systemName: "chevron.right").font(Theme.caption2.weight(.bold)).foregroundStyle(Theme.accentText)
                         .rotationEffect(.degrees(open ? 90 : 0))
                     label
                 }
@@ -234,7 +234,7 @@ struct Expandable<Label: View>: View {
             .buttonStyle(.plain)
             .accessibilityValue(open ? "expanded" : "collapsed")
             if open {
-                Text(detail).font(.callout).foregroundStyle(Theme.secondary).textSelection(.enabled)
+                Text(detail).font(Theme.callout).foregroundStyle(Theme.secondary).textSelection(.enabled)
                     .padding(.leading, 18).frame(maxWidth: .infinity, alignment: .leading)
             }
         }
@@ -281,13 +281,13 @@ struct InfoButton: View {
 
     var body: some View {
         Button { open.toggle() } label: {
-            Text("?").font(.caption.weight(.bold)).foregroundStyle(Theme.secondary)
+            Text("?").font(Theme.caption.weight(.bold)).foregroundStyle(Theme.secondary)
                 .frame(width: 20, height: 20).background(Theme.card, in: Circle()).overlay(Circle().stroke(Theme.border)).contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("More information").accessibilityHint(text)
         .popover(isPresented: $open, arrowEdge: .bottom) {
-            Text(text).font(.callout).fixedSize(horizontal: false, vertical: true)
+            Text(text).font(Theme.callout).fixedSize(horizontal: false, vertical: true)
                 .padding(14).frame(width: 300, alignment: .leading)
                 .foregroundStyle(Theme.text).background(Theme.background)
         }

@@ -43,6 +43,8 @@ struct MainView: View {
     @AppStorage(Keys.liveLimits) private var liveLimits = false
     @AppStorage(Keys.keepAwake) private var keepAwake = false
     @Environment(\.openWindow) private var openWindow
+    @AppStorage(Keys.textSize) private var textSize = "normal"
+    @AppStorage(Keys.density) private var density = "comfortable"
     @State private var section = Section.overview
     @State private var project: String?
 
@@ -72,8 +74,10 @@ struct MainView: View {
                     }
                 }
             }
+            .id(textSize + density)   // fonts and spacing are read when a view is built
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .font(Theme.body)
         .background(Theme.background)
         .foregroundStyle(Theme.text)
         .tint(Theme.accent)
@@ -111,13 +115,13 @@ struct MainView: View {
 extension MainView {
     @ViewBuilder fileprivate func navItem(_ index: Int, _ item: Section) -> some View {
         if let group = item.group {
-            Text(group.uppercased()).font(.caption2.weight(.semibold)).foregroundStyle(Theme.secondary)
+            Text(group.uppercased()).font(Theme.caption2.weight(.semibold)).foregroundStyle(Theme.secondary)
                 .padding(.horizontal, 12).padding(.top, item == .overview ? 0 : 10).accessibilityAddTraits(.isHeader)
         }
         Button { section = item } label: {
             HStack(spacing: 10) {
                 Image(systemName: item.icon).foregroundStyle(Theme.accentText).frame(width: 20)
-                Text(item.title).font(.body.weight(section == item ? .semibold : .regular)).lineLimit(1).layoutPriority(1)
+                Text(item.title).font(Theme.body.weight(section == item ? .semibold : .regular)).lineLimit(1).layoutPriority(1)
                 if item == .overview, model.menuData.waiting > 0 {
                     Spacer(minLength: 4)
                     Text("\(model.menuData.waiting)").font(Theme.mono(11, .semibold)).accessibilityLabel("\(model.menuData.waiting) waiting").help("\(model.menuData.waiting) waiting for you").foregroundStyle(Theme.accentText)
@@ -135,7 +139,7 @@ extension MainView {
         let window = model.fiveHour
         return Button { section = .overview } label: {
             VStack(alignment: .leading, spacing: 6) {
-                Text("5-hour window").font(.caption).foregroundStyle(Theme.secondary)
+                Text("5-hour window").font(Theme.caption).foregroundStyle(Theme.secondary)
                 if let percent = window.percent { Text("\(Int(percent))%").font(Theme.mono(15, .semibold)); Bar(fraction: percent / 100) }
                 if let resets = window.resets {
                     Text("resets in \(Format.duration(resets.timeIntervalSince(model.now)))").font(Theme.mono(11)).foregroundStyle(Theme.secondary)
@@ -197,23 +201,23 @@ struct LimitCard: View {
     @ViewBuilder private var lines: some View {
         if let resets = window.resets {
             Text("\(window.estimated ? "resets about" : "resets") \(Format.date(resets))" + (window.percent == nil || large ? "" : " · \(Format.duration(resets.timeIntervalSince(now)))"))
-                .font(.callout).foregroundStyle(Theme.secondary)
+                .font(Theme.callout).foregroundStyle(Theme.secondary)
         }
         if length == Limits.weekLength, let gone = Limits.pace(window, length: length, now: now), let percent = window.percent {
-            Text("\(Int(gone * 100))% of the week gone").font(.callout).foregroundStyle(Theme.secondary)
+            Text("\(Int(gone * 100))% of the week gone").font(Theme.callout).foregroundStyle(Theme.secondary)
             if let budget, let day = budget.today(percent: percent) {
                 let text = day.used > day.budget
                     ? "Daily budget exceeded: \(Int(day.used.rounded()))% used of \(Int(day.budget.rounded()))% today"
                     : "\(Int(day.budget.rounded()))% a day today · \(Int(day.used.rounded()))% used, \(Int((day.budget - day.used).rounded()))% left"
-                Text(text).font(.callout.weight(day.used > day.budget ? .semibold : .regular))
+                Text(text).font(Theme.callout.weight(day.used > day.budget ? .semibold : .regular))
                     .foregroundStyle(day.used > day.budget ? Theme.danger : Theme.secondary)
             } else if budget != nil {
-                Text("The week renewed today: a daily budget starts tomorrow").font(.callout).foregroundStyle(Theme.secondary)
+                Text("The week renewed today: a daily budget starts tomorrow").font(Theme.callout).foregroundStyle(Theme.secondary)
             }
         }
         // A forecast over 5 hours is mostly noise, so only the week gets one.
         if length == Limits.weekLength, let full = Limits.fullAt(window, length: length, now: now) {
-            Text("At this pace full \(Format.date(full))").font(.callout.weight(.semibold)).foregroundStyle(Theme.danger)
+            Text("At this pace full \(Format.date(full))").font(Theme.callout.weight(.semibold)).foregroundStyle(Theme.danger)
         }
     }
 }
@@ -232,7 +236,7 @@ struct OverviewView: View {
                 if !tips.isEmpty {
                     Card {
                         Text("What to do now").font(Theme.serif(15)).accessibilityAddTraits(.isHeader)
-                        ForEach(tips, id: \.self) { Text($0).font(.callout) }
+                        ForEach(tips, id: \.self) { Text($0).font(Theme.callout) }
                     }
                 }
                 HStack(spacing: 12) {
@@ -252,7 +256,7 @@ struct OverviewView: View {
                 HistoryCard()
                 if !model.snapshot.unpricedModels.isEmpty {
                     Text("Not priced (unknown model): " + model.snapshot.unpricedModels.sorted().joined(separator: ", "))
-                        .font(.callout).foregroundStyle(Theme.danger)
+                        .font(Theme.callout).foregroundStyle(Theme.danger)
                 }
         }
     }
@@ -283,7 +287,7 @@ struct OverviewView: View {
                         .buttonStyle(PillButtonStyle(primary: true))
                 }
             }
-            .font(.callout).foregroundStyle(Theme.secondary)
+            .font(Theme.callout).foregroundStyle(Theme.secondary)
         }
     }
 
@@ -291,7 +295,7 @@ struct OverviewView: View {
         Card {
             Text(title).font(Theme.serif(13))
             Text(value >= 10_000 ? Format.compactMoney(value) : Format.money(value)).font(Theme.mono(17, .semibold)).minimumScaleFactor(0.6).lineLimit(1)
-            if let note { Text(note).font(.caption).foregroundStyle(Theme.secondary).lineLimit(1) }
+            if let note { Text(note).font(Theme.caption).foregroundStyle(Theme.secondary).lineLimit(1) }
         }
     }
 
@@ -301,9 +305,9 @@ struct OverviewView: View {
             if let price = model.planPrice {
                 Text(Format.money(max(0, model.monthCost - price))).font(Theme.mono(17, .semibold)).foregroundStyle(Theme.accentText)
                     .minimumScaleFactor(0.6).lineLimit(1)
-                Text("vs \(model.account.plan ?? "plan") $\(Int(price))").font(.caption).foregroundStyle(Theme.secondary)
+                Text("vs \(model.account.plan ?? "plan") $\(Int(price))").font(Theme.caption).foregroundStyle(Theme.secondary)
             } else {
-                Text("Set plan price in Settings").font(.caption)
+                Text("Set plan price in Settings").font(Theme.caption)
             }
         }
     }
@@ -318,12 +322,12 @@ struct OverviewView: View {
             HStack {
                 Text(title).font(Theme.serif(15))
                 Spacer()
-                Text((session.project as NSString).lastPathComponent).font(.caption).foregroundStyle(Theme.secondary)
-                Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Theme.secondary)
+                Text((session.project as NSString).lastPathComponent).font(Theme.caption).foregroundStyle(Theme.secondary)
+                Image(systemName: "chevron.right").font(Theme.caption.weight(.bold)).foregroundStyle(Theme.secondary)
             }
             Text(session.title).lineLimit(1)
             if let line = session.runningLine(now: model.now) {
-                Text(line).font(.caption).foregroundStyle(session.stuckFor(now: model.now) == nil ? Theme.secondary : Theme.danger)
+                Text(line).font(Theme.caption).foregroundStyle(session.stuckFor(now: model.now) == nil ? Theme.secondary : Theme.danger)
             }
             HStack(spacing: 20) {
                 Text("\("session") \(Format.money(session.cost))")
@@ -355,7 +359,7 @@ struct ProjectsView: View {
                             }
                             Bar(fraction: top > 0 ? project.cost / top : 0, warns: false).accessibilityHidden(true)
                             Text("\("sessions"): \(project.sessions) · \(Format.date(project.last)) · \(project.id)")
-                                .font(.caption).foregroundStyle(Theme.secondary).lineLimit(1).truncationMode(.middle)
+                                .font(Theme.caption).foregroundStyle(Theme.secondary).lineLimit(1).truncationMode(.middle)
                         }
                         .contentShape(Rectangle())
                     }
@@ -464,10 +468,10 @@ struct SessionsView: View {
                     Spacer()
                     Text(Format.money(session.cost)).font(Theme.mono(12, .semibold)).foregroundStyle(Theme.accentText)
                 }
-                .font(.caption).foregroundStyle(Theme.secondary)
+                .font(Theme.caption).foregroundStyle(Theme.secondary)
                 Text(Format.date(session.end)).font(Theme.mono(10)).foregroundStyle(Theme.secondary)
                 if !session.matches(query), let snippet = deep?[session.id] {
-                    Text("…\(snippet)…").font(.caption).foregroundStyle(Theme.secondary).lineLimit(3)
+                    Text("…\(snippet)…").font(Theme.caption).foregroundStyle(Theme.secondary).lineLimit(3)
                 }
             }
         }
@@ -498,7 +502,7 @@ struct SessionDetail: View {
                         .buttonStyle(PillButtonStyle())
                         .disabled(model.opening.contains(session.id))
                     if let error = model.openErrors[session.id] {
-                        Text(error).font(.callout).foregroundStyle(Theme.danger).textSelection(.enabled)
+                        Text(error).font(Theme.callout).foregroundStyle(Theme.danger).textSelection(.enabled)
                     }
                 }
                 Segments(label: "Details", selection: $tab, options: [(0, "Messages & cost"), (1, "Skills & connectors"), (2, "Context")])
@@ -532,7 +536,7 @@ struct SessionDetail: View {
                             Text(Format.money(message.cost)).font(Theme.mono(13, .semibold))
                         }
                         Text("\(Format.date(message.date)) · \(message.models.map(Pricing.displayName).sorted().joined(separator: ", ")) · \("replies"): \(message.replies) · \("context") \(Format.tokens(message.context))")
-                            .font(.caption).foregroundStyle(Theme.secondary)
+                            .font(Theme.caption).foregroundStyle(Theme.secondary)
                     }
                 }
     }
@@ -550,10 +554,20 @@ struct SettingsView: View {
     @AppStorage(Keys.sessionCost) private var sessionCost = 10.0
     @AppStorage(Keys.sessionContext) private var sessionContext = 300_000
     @AppStorage(Keys.keepAwake) private var keepAwake = false
+    @AppStorage(Keys.appearance) private var appearance = "system"
+    @AppStorage(Keys.textSize) private var textSize = "normal"
+    @AppStorage(Keys.density) private var density = "comfortable"
     @State private var blocked = false
 
     var body: some View {
         Page(title: "Settings") {
+            group("Appearance") {
+                row("Theme") { Segments(label: "Theme", selection: $appearance, options: [("system", "System"), ("light", "Light"), ("dark", "Dark")]).frame(width: 240) }
+                row("Text size") { Segments(label: "Text size", selection: $textSize, options: [("small", "Small"), ("normal", "Normal"), ("large", "Large")]).frame(width: 240) }
+                row("Density") { Segments(label: "Density", selection: $density, options: [("comfortable", "Comfortable"), ("compact", "Compact")]).frame(width: 240) }
+                Text("Text size and density apply to the app's windows; the menu bar items and their cards keep their own sizes.")
+                    .font(Theme.caption).foregroundStyle(Theme.secondary)
+            }
             group("Menu bar") { MenuBarEditor() }
             group("Floating window") { FloatingEditor() }
             group("Plan") {
@@ -596,7 +610,7 @@ struct SettingsView: View {
                     .hint("Limit notifications need live limit percentages or a recent figure from Claude Code. The app has to be running.")
                 if blocked {
                     Text("Notifications are not allowed. Turn them on for Claude Code Helper in System Settings.")
-                        .font(.callout).foregroundStyle(Theme.accentText)
+                        .font(Theme.callout).foregroundStyle(Theme.accentText)
                 }
             }
             .task(id: [notifySession, notifyCache, notifyLimits, notifyWaiting, notifyReady]) {
@@ -606,14 +620,18 @@ struct SettingsView: View {
             group("Limits") {
                 Toggle("Show live limit percentages", isOn: $liveLimits)
                 Text("Runs the Claude Code command line tool every 10 minutes and asks it for /usage. This uses none of your limit. The tool must be installed and signed in. It uses your Claude Code login, which this app does not read, and may renew that login by itself.")
-                    .font(.callout).foregroundStyle(Theme.secondary)
+                    .font(Theme.callout).foregroundStyle(Theme.secondary)
             }
             group("Privacy") {
                 Text("Reads ~/.claude (history, settings, skills, plugins), ~/.claude.json and connector names from the Claude desktop app. Writes to your Claude Code settings only when you flip a plugin or skill switch. The app does not read your Claude Code login. It sends data itself only when you click \"Open a window now\"; with live limits on, Claude Code's tool asks Anthropic for your usage.")
-                    .font(.callout).foregroundStyle(Theme.secondary)
+                    .font(Theme.callout).foregroundStyle(Theme.secondary)
             }
         }
         .toggleStyle(SwitchStyle())
+    }
+
+    private func row(_ title: String, @ViewBuilder control: () -> some View) -> some View {
+        HStack { Text(title); Spacer(); control() }
     }
 
     private func group(_ title: String, @ViewBuilder content: () -> some View) -> some View {

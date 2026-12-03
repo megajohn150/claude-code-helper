@@ -30,15 +30,24 @@ enum Theme {
     static func modelColor(forModel id: String) -> Color { model(Pricing.family(id)) }
     static let danger = dynamic(0xb3261e, 0xf2867e)
 
-    static func serif(_ size: CGFloat) -> Font { .system(size: size, weight: .semibold, design: .serif) }
-    static func mono(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font { .system(size: size, weight: weight, design: .monospaced) }
+    /// Text size and density come from Settings; the main window is rebuilt when they change.
+    static var scale: CGFloat { ["small": 0.9, "large": 1.15][UserDefaults.standard.string(forKey: Keys.textSize) ?? ""] ?? 1 }
+    static var compact: Bool { UserDefaults.standard.string(forKey: Keys.density) == "compact" }
+    static var gap: CGFloat { compact ? 10 : 14 }
+
+    static func serif(_ size: CGFloat) -> Font { .system(size: size * scale, weight: .semibold, design: .serif) }
+    static func mono(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font { .system(size: size * scale, weight: weight, design: .monospaced) }
+    static var body: Font { .system(size: 13 * scale) }
+    static var callout: Font { .system(size: 12 * scale) }
+    static var caption: Font { .system(size: 10 * scale) }
+    static var caption2: Font { .system(size: 10 * scale) }
 }
 
 struct Card<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) { content }
-            .padding(16)
+        VStack(alignment: .leading, spacing: Theme.compact ? 6 : 8) { content }
+            .padding(Theme.compact ? 11 : 16)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.border))

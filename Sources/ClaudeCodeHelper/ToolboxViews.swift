@@ -20,10 +20,10 @@ struct ToolboxView: View {
                 Dropdown(label: "Project", selection: $project, allTitle: "All projects",
                          options: model.snapshot.projects.map { ($0.id, $0.name) })
                 Text("From the latest session of each project. “Used” covers all recorded sessions.")
-                    .font(.callout).foregroundStyle(Theme.secondary)
+                    .font(Theme.callout).foregroundStyle(Theme.secondary)
                 if tab == "Skills" {
                     Text("A switch changes one value under skillOverrides in your Claude Code user settings; a copy of the file is saved first. New sessions pick it up. Plugin skills have no switch here.")
-                        .font(.callout).foregroundStyle(Theme.secondary)
+                        .font(Theme.callout).foregroundStyle(Theme.secondary)
                     SettingsChange()
                 }
                 ToolboxList(toolbox: box, installed: model.snapshot.installed, setSkill: tab == "Skills" ? { model.setSkill($0, on: $1) } : nil,
@@ -82,7 +82,7 @@ struct ToolboxList: View {
                         HStack {
                             VStack(alignment: .leading) {
                                 Text(server.name).textSelection(.enabled)
-                                Text(server.kind.rawValue).font(.caption).foregroundStyle(Theme.secondary)
+                                Text(server.kind.rawValue).font(Theme.caption).foregroundStyle(Theme.secondary)
                             }
                             Spacer()
                             if server.status == .needsAuth { badge("needs sign-in", Theme.danger) }
@@ -132,7 +132,7 @@ struct ToolboxList: View {
     }
 
     private func badge(_ text: String, _ color: Color) -> some View {
-        Text(text).font(.caption.weight(.semibold)).foregroundStyle(color)
+        Text(text).font(Theme.caption.weight(.semibold)).foregroundStyle(color)
             .padding(.horizontal, 7).padding(.vertical, 2).background(color.opacity(0.15), in: Capsule())
     }
 }
@@ -157,7 +157,7 @@ struct ContextView: View {
             Text("This session's log does not say what was loaded.").foregroundStyle(Theme.secondary)
         } else {
             Text("Loaded besides the conversation, estimated from text length. Largest first; each row opens to show its items.")
-                .font(.callout).foregroundStyle(Theme.secondary)
+                .font(Theme.callout).foregroundStyle(Theme.secondary)
             ForEach(groups, id: \.name) { group in
                 Card {
                     Expandable(detail: detail(group.items)) {
@@ -193,17 +193,17 @@ struct PluginsPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("A switch changes one value in your Claude Code user settings; a copy of the file is saved first. Nothing is uninstalled. New sessions pick the change up, and a project's own settings can still override it.")
-                .font(.callout).foregroundStyle(Theme.secondary)
+                .font(Theme.callout).foregroundStyle(Theme.secondary)
             SettingsChange()
             let unused = model.snapshot.unusedPlugins()
             if !unused.isEmpty {
                 Card {
                     Text("Worth a look").font(Theme.serif(15))
                     ForEach(unused, id: \.name) { item in
-                        Text("\(item.name) adds about \(Format.tokens(item.tokens)) tokens to every session and was never used.").font(.callout)
+                        Text("\(item.name) adds about \(Format.tokens(item.tokens)) tokens to every session and was never used.").font(Theme.callout)
                     }
                     Text("Together about \(Format.tokens(unused.reduce(0) { $0 + $1.tokens })) tokens. Switch them off below if you do not need them; plugins that work through hooks can show no use and still matter.")
-                        .font(.caption).foregroundStyle(Theme.secondary)
+                        .font(Theme.caption).foregroundStyle(Theme.secondary)
                 }
                 .frame(maxWidth: 620)
             }
@@ -212,7 +212,7 @@ struct PluginsPanel: View {
                 Card {
                     if let reason = plugin.locked {
                         Text(plugin.name).font(Theme.serif(15))
-                        Text(reason).font(.callout).foregroundStyle(Theme.secondary)
+                        Text(reason).font(Theme.callout).foregroundStyle(Theme.secondary)
                     } else {
                         Toggle(isOn: Binding(get: { plugin.enabled }, set: { model.setPlugin(plugin, enabled: $0) })) {
                             Text(plugin.name).font(Theme.serif(15))
@@ -222,13 +222,13 @@ struct PluginsPanel: View {
                           usage.characters > 0 ? "~\(Format.tokens(usage.characters / 4)) of context in lists" : nil,
                           usage.used ? "used in recorded sessions" : "no recorded use"]
                         .compactMap { $0 }.joined(separator: " · "))
-                        .font(.caption).foregroundStyle(Theme.secondary)
+                        .font(Theme.caption).foregroundStyle(Theme.secondary)
                 }
                 .frame(maxWidth: 620)
             }
             if model.snapshot.installed.managed.isEmpty { Text("No plugins found.") }
             Text("Use and size cover skills, agents and connector tools only. A plugin that works through hooks can show no use and still matter.")
-                .font(.callout).foregroundStyle(Theme.secondary)
+                .font(Theme.callout).foregroundStyle(Theme.secondary)
         }
     }
 }

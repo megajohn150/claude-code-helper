@@ -57,7 +57,7 @@ struct MenuPanel: View {
             Text("Claude Code Helper").font(Theme.serif(15))
             Summary()
             if let session = model.latestSession {
-                Text("\(session.title) · \(Format.money(session.cost))").font(.caption).foregroundStyle(Theme.secondary).lineLimit(2)
+                Text("\(session.title) · \(Format.money(session.cost))").font(Theme.caption).foregroundStyle(Theme.secondary).lineLimit(2)
             }
             Rectangle().fill(Theme.border).frame(height: 1)
             Toggle("Floating window", isOn: $floating).toggleStyle(SwitchStyle())
@@ -87,7 +87,7 @@ struct FloatingView: View {
                 Text("Claude Code").font(Theme.serif(13))
                 Spacer()
                 Button { floating = false } label: {
-                    Image(systemName: "xmark").font(.caption2.weight(.bold)).foregroundStyle(Theme.secondary)
+                    Image(systemName: "xmark").font(Theme.caption2.weight(.bold)).foregroundStyle(Theme.secondary)
                         .frame(width: 18, height: 18).background(Theme.card, in: Circle()).contentShape(Circle())
                 }
                 .buttonStyle(.plain)
@@ -105,7 +105,7 @@ struct FloatingView: View {
             }
             if rows.isEmpty { Text("Nothing selected").foregroundStyle(Theme.secondary) }
         }
-        .font(.callout)
+        .font(Theme.callout)
         .padding(14)
         .frame(width: 240, alignment: .leading)
         .foregroundStyle(Theme.text)

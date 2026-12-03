@@ -8,6 +8,9 @@ enum Keys {
     static let menuCountdown = "menuShowCountdown"
     static let menuCost = "menuShowCost"
     static let menuConfig = "menuBarConfig"   // JSON of MenuBarConfig; the three keys above only seed it
+    static let appearance = "appearance"   // system, light, dark
+    static let textSize = "textSize"       // small, normal, large
+    static let density = "density"         // comfortable, compact
     static let floating = "floatingEnabled"
     static let floatingConfig = "floatingConfig"   // JSON of MenuBarConfig (figures only)
     static let floatingOpacity = "floatingOpacity"

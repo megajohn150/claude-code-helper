@@ -169,7 +169,7 @@ struct PillDetail: View {
             case .activity: activity
             }
             if [.fiveHour, .week].contains(where: { $0 == topic }), model.fiveHour.estimated || model.week.estimated {
-                Text("Values marked ~ are estimated from this Mac's logs.").font(.callout).foregroundStyle(Theme.secondary)
+                Text("Values marked ~ are estimated from this Mac's logs.").font(Theme.callout).foregroundStyle(Theme.secondary)
             }
             HStack {
                 Button("Open in app") { StatusBar.shared.openMain(target(topic)) }.buttonStyle(PillButtonStyle(primary: true))
@@ -205,7 +205,7 @@ struct PillDetail: View {
             Card {
                 Text(contextFirst ? "Context of the latest session" : "Latest session").font(Theme.serif(15))
                 Text(session.title).lineLimit(2)
-                Text((session.project as NSString).lastPathComponent).font(.caption).foregroundStyle(Theme.secondary)
+                Text((session.project as NSString).lastPathComponent).font(Theme.caption).foregroundStyle(Theme.secondary)
                 line("Context now", Format.tokens(session.context))
                 line("Context at start", Format.tokens(session.startContext))
                 line("Session cost", Format.money(session.cost))
@@ -228,11 +228,11 @@ struct PillDetail: View {
                     HStack {
                         Text((session.state(now: model.now) ?? .idle).rawValue.capitalized).font(Theme.serif(15))
                         Spacer()
-                        Text((session.project as NSString).lastPathComponent).font(.caption).foregroundStyle(Theme.secondary)
+                        Text((session.project as NSString).lastPathComponent).font(Theme.caption).foregroundStyle(Theme.secondary)
                     }
                     Text(session.title).lineLimit(1)
                     if let line = session.runningLine(now: model.now) {
-                        Text(line).font(.caption).foregroundStyle(session.stuckFor(now: model.now) == nil ? Theme.secondary : Theme.danger)
+                        Text(line).font(Theme.caption).foregroundStyle(session.stuckFor(now: model.now) == nil ? Theme.secondary : Theme.danger)
                     }
                     Text("\(Format.money(session.cost)) · context \(Format.tokens(session.context))")
                         .font(Theme.mono(12)).foregroundStyle(Theme.accentText)
@@ -265,7 +265,7 @@ struct QuickActions: View {
                 }
                 .buttonStyle(PillButtonStyle())
             }
-            if let error = model.openErrors[session.id] { Text(error).font(.callout).foregroundStyle(Theme.danger) }
+            if let error = model.openErrors[session.id] { Text(error).font(Theme.callout).foregroundStyle(Theme.danger) }
             if awake {
                 Toggle("Keep the Mac awake while Claude Code is working", isOn: $keepAwake).toggleStyle(SwitchStyle())
                     .onChange(of: keepAwake) { Task { await model.refresh() } }

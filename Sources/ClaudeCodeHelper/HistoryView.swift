@@ -93,7 +93,7 @@ struct HistoryCard: View {
                 HStack(spacing: 5) { ModelDot(family: family); Text(family.capitalized) }
             }
         }
-        .font(.caption).foregroundStyle(Theme.secondary)
+        .font(Theme.caption).foregroundStyle(Theme.secondary)
     }
 
     private func short(_ period: Period) -> String {
@@ -139,7 +139,7 @@ struct HistoryCard: View {
                         ? String(format: " (%+.0f%%)", (period.cost / before.cost - 1) * 100) : ""))
                 }
             }
-            .font(.callout).foregroundStyle(Theme.secondary)
+            .font(Theme.callout).foregroundStyle(Theme.secondary)
             ForEach(period.sessions.prefix(6), id: \.session) { share in
                 if let session = titles[share.session] {
                     Button { model.open(session: session.id) } label: {
@@ -147,7 +147,7 @@ struct HistoryCard: View {
                             Text(session.title).lineLimit(1)
                             Spacer()
                             Text(Format.money(share.cost)).font(Theme.mono(12, .semibold)).foregroundStyle(Theme.accentText)
-                            Image(systemName: "chevron.right").font(.caption2).foregroundStyle(Theme.secondary)
+                            Image(systemName: "chevron.right").font(Theme.caption2).foregroundStyle(Theme.secondary)
                         }
                         .padding(.vertical, 3).contentShape(Rectangle())
                     }
@@ -155,14 +155,14 @@ struct HistoryCard: View {
                 }
             }
             if period.sessions.count > 6 {
-                Text("and \(period.sessions.count - 6) more").font(.caption).foregroundStyle(Theme.secondary)
+                Text("and \(period.sessions.count - 6) more").font(Theme.caption).foregroundStyle(Theme.secondary)
             }
         }
     }
 
     private func arrow(_ symbol: String, _ label: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.caption.weight(.bold)).foregroundStyle(Theme.secondary)
+            Image(systemName: symbol).font(Theme.caption.weight(.bold)).foregroundStyle(Theme.secondary)
                 .frame(width: 24, height: 24).background(Theme.card, in: Circle()).overlay(Circle().stroke(Theme.border))
                 .contentShape(Circle())
         }

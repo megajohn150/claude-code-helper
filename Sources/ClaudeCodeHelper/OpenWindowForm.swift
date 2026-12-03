@@ -41,7 +41,7 @@ struct OpenWindowForm: View {
                 }
             } else {
                 Text("Make a cloud task on claude.ai/code/routines with the prompt \"Reply with the single word OK.\", add an API trigger to it, and paste its address and token here.")
-                    .font(.callout).foregroundStyle(Theme.secondary)
+                    .font(Theme.callout).foregroundStyle(Theme.secondary)
                 field("Trigger address") { TextField("https://api.anthropic.com/v1/claude_code/routines/…/fire", text: $url) }
                 field("Token") { SecureField("sk-ant-…", text: $token) }
                 Button("Save in the Keychain") {
@@ -61,9 +61,9 @@ struct OpenWindowForm: View {
                 .buttonStyle(PillButtonStyle())
                 .disabled(url.isEmpty || token.isEmpty)
             }
-            if let message { Text(message).font(.callout).foregroundStyle(failed ? Theme.danger : Theme.secondary) }
+            if let message { Text(message).font(Theme.callout).foregroundStyle(failed ? Theme.danger : Theme.secondary) }
             Text("Starting the task sends one request to api.anthropic.com with that token and uses a little of your limit. The token can only start this task.")
-                .font(.callout).foregroundStyle(Theme.secondary)
+                .font(Theme.callout).foregroundStyle(Theme.secondary)
         }
         .task { trigger = await Task.detached { OpenWindow.load() }.value }
     }

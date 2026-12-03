@@ -20,7 +20,7 @@ struct ScheduleView: View {
         let request = current.request(timeZone: TimeZone.current.identifier, now: model.now)
         let disables = request.hasPrefix("Disable")
         Page(title: "Schedule") {
-            Text("Plans when your 5-hour windows open.").font(.callout).foregroundStyle(Theme.secondary)
+            Text("Plans when your 5-hour windows open.").font(Theme.callout).foregroundStyle(Theme.secondary)
                 .hint("A 5-hour window starts with the first message after the previous one ended. A scheduled cloud task can send that message at a chosen time, also while this Mac is off. This page works out the times; you paste the request into Claude, which creates the tasks.")
                 .frame(maxWidth: 620, alignment: .leading)
             card("Days") {
@@ -84,7 +84,7 @@ struct ScheduleView: View {
                           : "A one-off day that is over. To also hear about a window that did not open, switch on live limit percentages in Settings.")
                 if blocked {
                     Text("Notifications are not allowed. Turn them on for Claude Code Helper in System Settings.")
-                        .font(.callout).foregroundStyle(Theme.accentText)
+                        .font(Theme.callout).foregroundStyle(Theme.accentText)
                 }
             }
         }
@@ -110,10 +110,10 @@ struct ScheduleView: View {
             }
             Button("Remove") { schedule.wrappedValue.once = nil }.buttonStyle(PillButtonStyle())
             Text("Copy the request below. The same request leaves this weekday out of the weekly tasks, so copy it once more after that day.")
-                .font(.callout).foregroundStyle(Theme.secondary)
+                .font(Theme.callout).foregroundStyle(Theme.secondary)
         } else {
             Text("A day off or different hours, once. The weekly days stay as they are.")
-                .font(.callout).foregroundStyle(Theme.secondary)
+                .font(Theme.callout).foregroundStyle(Theme.secondary)
             Button("Plan tomorrow differently") {
                 let day = current.days[calendar.component(.weekday, from: tomorrow)] ?? Schedule.Day()
                 schedule.wrappedValue.once = Schedule.Once(date: tomorrow, day: day)
@@ -145,7 +145,7 @@ struct ScheduleView: View {
             }
             if day.wrappedValue.on {
                 HStack(spacing: 12) {
-                    Text("Windows in a row").font(.callout).foregroundStyle(Theme.secondary)
+                    Text("Windows in a row").font(Theme.callout).foregroundStyle(Theme.secondary)
                     Segments(label: "\(name): windows in a row", selection: windows, options: (1...4).map { ($0, String($0)) })
                         .frame(width: 210)
                 }

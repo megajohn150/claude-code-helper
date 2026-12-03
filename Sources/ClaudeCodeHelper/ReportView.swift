@@ -12,7 +12,7 @@ struct ReportPanel: View {
             Card {
                 Text("Last 7 days, API prices").font(Theme.serif(15))
                 Text(Format.money(report.cost)).font(Theme.mono(32, .semibold))
-                Text("\("previous 7 days") \(Format.money(report.previous))").font(.callout).foregroundStyle(Theme.secondary)
+                Text("\("previous 7 days") \(Format.money(report.previous))").font(Theme.callout).foregroundStyle(Theme.secondary)
                 ForEach(report.byModel, id: \.model) { entry in
                     line(Pricing.displayName(entry.model), entry.cost)
                     Bar(fraction: report.cost > 0 ? entry.cost / report.cost : 0, warns: false).accessibilityHidden(true)
@@ -23,7 +23,7 @@ struct ReportPanel: View {
                     Text("Model choice").font(Theme.serif(15))
                     Text("The same tokens on Sonnet would have cost \(Format.money(report.onSonnet)), \(Format.money(report.cost - report.onSonnet)) less.")
                     Text("An upper bound on the saving: Sonnet may need more turns, or not manage the hardest work. Try it for routine tasks.")
-                        .font(.callout).foregroundStyle(Theme.secondary)
+                        .font(Theme.callout).foregroundStyle(Theme.secondary)
                 }
             }
             if !report.sessions.isEmpty {

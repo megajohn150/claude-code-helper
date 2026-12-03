@@ -357,10 +357,10 @@ struct StatisticsView: View {
     }
 
     private func detail(_ text: String) -> some View {
-        Text(text).font(.caption).foregroundStyle(Theme.secondary).lineLimit(3)
+        Text(text).font(Theme.caption).foregroundStyle(Theme.secondary).lineLimit(3)
     }
 
     private func note(_ text: String) -> some View {
-        Text(text).font(.callout).foregroundStyle(Theme.secondary).frame(maxWidth: .infinity, alignment: .leading)
+        Text(text).font(Theme.callout).foregroundStyle(Theme.secondary).frame(maxWidth: .infinity, alignment: .leading)
     }
 }
