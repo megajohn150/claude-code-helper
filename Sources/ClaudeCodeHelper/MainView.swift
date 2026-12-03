@@ -29,7 +29,7 @@ enum Section: String, CaseIterable, Identifiable {
         switch self {
         case .overview: "gauge.with.needle"
         case .statistics: "chart.xyaxis.line"
-        case .schedule: "clock"
+        case .schedule: "calendar"
         case .projects: "folder"
         case .sessions: "bubble.left.and.bubble.right"
         case .toolbox: "puzzlepiece.extension"
