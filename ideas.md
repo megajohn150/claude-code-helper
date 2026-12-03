@@ -52,7 +52,6 @@ Rules that apply to every item: English only in the app and the repository; use 
 
 ### Release
 
-- **Licence (100), S.** The repository has no LICENSE file, so strangers may not legally use it. The author picks the licence.
 - **Signed and notarized release (103), M.** Needs the paid Apple Developer Program (99 USD a year), a Developer ID Application certificate and a notarization password the author stores in the Keychain themselves. Then `scripts/build.sh` signs with the hardened runtime, makes a DMG with `hdiutil`, notarizes with `notarytool` and staples. Check that running `claude`, `/usr/bin/script`, the Keychain and notifications still work under the hardened runtime. GitHub Releases needs a remote (there is none yet); a Homebrew tap is a small extra repository. Notarization is "out of scope" in `docs/intent/claude-code-helper.md`: update that first. Free fallback: publish the ad-hoc signed build with "Open Anyway" instructions in the README.
 - **Screenshots and changelog (106), S.** Screenshots in the README (never ones showing real prompts) and a CHANGELOG.
 
