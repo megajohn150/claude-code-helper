@@ -27,10 +27,6 @@ Rules that apply to every item: English only in the app and the repository; use 
   - Show "Hooks are disabled by your settings" when `disableAllHooks` is set. The same events also report `idle_prompt`, `elicitation_dialog`, `agent_needs_input` and sign-in problems.
   - Unverified: whether the desktop app's own permission dialog fires this hook (the docs say hooks fire in Desktop). Test before building the UI. Edits the user's config: needs the author's consent and an Opus review.
 
-### Advice
-
-- **"What to do now" card (50), S.** One to three current tips at the top of the Overview, e.g. a prompt cache that expires in 3 minutes, a limit at 80% with time left, an unused plugin. Hidden when there is nothing to say.
-
 ### Menu bar and floating window
 
 - **Ring icon (70, and solo 3), S.** A menu bar icon option that draws the 5-hour use as a ring, red from 85%. Keep separate clickable items for each figure: the author chose those on purpose over one combined item.

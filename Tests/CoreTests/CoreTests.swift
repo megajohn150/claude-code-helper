@@ -367,6 +367,22 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(Alerts.due(snapshot, fiveHour: unknown, week: unknown, switches: on, now: now + 7200), [], "idle sessions stay quiet")
     }
 
+    func testTips() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let reply = Reply(key: "k", date: now - 3400, model: "claude-opus-5-5",
+                          tokens: Tokens(input: 10, cacheRead: 160_000, write1h: 1_000_000), fast: false, sidechain: false)
+        var file = FileData()
+        (file.sessionID, file.replies) = ("s", [reply])
+        let snapshot = Snapshot(files: ["s.jsonl": file])
+        let low = LimitWindow(percent: 85, resets: now + 600, estimated: false)
+        let unknown = LimitWindow(percent: nil, resets: nil, estimated: true)
+        let tips = Tips.now(snapshot, fiveHour: low, week: unknown, now: now)
+        XCTAssertEqual(tips.count, 2)
+        XCTAssertTrue(tips[0].contains("prompt cache") && tips[1].contains("5-hour limit is 85%"))
+        XCTAssertEqual(Tips.now(snapshot, fiveHour: low, week: low, now: now, limit: 1).count, 1)
+        XCTAssertEqual(Tips.now(snapshot, fiveHour: unknown, week: unknown, now: now - 3000), [], "cache has plenty of time left")
+    }
+
     func testWaitingForTheUser() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).jsonl")
         defer { try? FileManager.default.removeItem(at: url) }

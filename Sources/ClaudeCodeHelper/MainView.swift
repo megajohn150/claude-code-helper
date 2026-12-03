@@ -181,6 +181,13 @@ struct OverviewView: View {
                     Text("No Claude Code history found on this Mac yet. Costs and sessions appear after your first session.")
                         .foregroundStyle(Theme.secondary)
                 }
+                let tips = Tips.now(model.snapshot, fiveHour: model.fiveHour, week: model.week, now: model.now)
+                if !tips.isEmpty {
+                    Card {
+                        Text("What to do now").font(Theme.serif(15)).accessibilityAddTraits(.isHeader)
+                        ForEach(tips, id: \.self) { Text($0).font(.callout) }
+                    }
+                }
                 HStack(spacing: 12) {
                     LimitCard(title: "5-hour window", window: model.fiveHour, cost: model.windowCost, now: model.now, length: Limits.session)
                     LimitCard(title: "This week", window: model.week, cost: model.weekCost, now: model.now, length: Limits.weekLength, budget: model.weekBudget)
