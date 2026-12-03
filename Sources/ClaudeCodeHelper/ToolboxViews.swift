@@ -48,6 +48,7 @@ struct SettingsChange: View {
     var body: some View {
         if let error = model.pluginError { Text(error).foregroundStyle(Theme.danger) }
         if let change = model.pluginChange {
+            Text("Applies to new sessions; running ones keep what they started with.").font(Theme.callout).foregroundStyle(Theme.secondary)
             Button("Undo the last change (\(change.id))") { model.undoPluginChange() }
                 .buttonStyle(PillButtonStyle(danger: true))
         }

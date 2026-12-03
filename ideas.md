@@ -29,7 +29,6 @@ Rules that apply to every item: English only in the app and the repository; use 
 
 ### Layout and design
 
-- **After a switch (99), S.** After a plugin or skill switch, say "Applies to new sessions".
 
 ### Release
 
