@@ -445,6 +445,21 @@ final class CoreTests: XCTestCase {
         XCTAssertFalse(Snapshot(files: ["s.jsonl": file]).isWorking(now: now + 60))
     }
 
+    func testStuck() throws {
+        let end = Date(timeIntervalSince1970: 1_800_000_000)
+        var session = Session(id: "s", title: "t", project: "/a", start: end, end: end, cost: 0, context: 0, costByModel: [:], messages: [], toolbox: Toolbox())
+        XCTAssertNil(session.runningLine(now: end + 60), "no tool")
+        session.runningTool = "mcp__srv__Fetch"
+        XCTAssertEqual(session.runningLine(now: end + 60), "Running Fetch")
+        XCTAssertNil(session.stuckFor(now: end + 299))
+        XCTAssertEqual(session.stuckFor(now: end + 420), 420)
+        XCTAssertTrue(try XCTUnwrap(session.runningLine(now: end + 420)).hasPrefix("Fetch: no progress for"))
+        XCTAssertNotNil(session.stuckFor(now: end + 1800), "still shown after the working window")
+        XCTAssertNil(session.stuckFor(now: end + 3700), "quiet for over an hour")
+        session.waitingSince = end
+        XCTAssertNil(session.stuckFor(now: end + 420), "waiting for an answer is not stuck")
+    }
+
     func testSessionSearch() {
         let session = Session(id: "s", title: "Fix the build", project: "/a/helper", start: .distantPast, end: .distantPast, cost: 0, context: 0,
                               costByModel: [:], messages: [Message(id: "m", date: .distantPast, text: "add dark mode")], toolbox: Toolbox())

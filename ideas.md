@@ -14,7 +14,6 @@ Rules that apply to every item: English only in the app and the repository; use 
   - Read `events.jsonl` incrementally like the transcripts; trim it after reading. A prompt counts as answered once the session's transcript has any entry newer than the event, so no second hook is needed. New `Session.permissionSince`; "Needs your permission" on Live now cards, in the activity menu bar figure and as a notification (same rules as "waiting").
   - Show "Hooks are disabled by your settings" when `disableAllHooks` is set. The same events also report `idle_prompt`, `elicitation_dialog`, `agent_needs_input` and sign-in problems.
   - Unverified: whether the desktop app's own permission dialog fires this hook (the docs say hooks fire in Desktop). Test before building the UI. Edits the user's config: needs the author's consent and an Opus review.
-- **Stuck session (34), S.** A session whose same tool has been running for more than N minutes (`Session.runningTool` with no newer log entry) gets a mark on its card, and optionally a notification.
 
 ### Advice
 

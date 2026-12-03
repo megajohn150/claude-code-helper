@@ -255,9 +255,8 @@ struct OverviewView: View {
                 Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Theme.secondary)
             }
             Text(session.title).lineLimit(1)
-            if session.state(now: model.now) == .working, let tool = session.runningTool {
-                // Connector tools are named mcp__<server>__<tool>.
-                Text("Running \(tool.components(separatedBy: "__").last ?? tool)").font(.caption).foregroundStyle(Theme.secondary)
+            if let line = session.runningLine(now: model.now) {
+                Text(line).font(.caption).foregroundStyle(session.stuckFor(now: model.now) == nil ? Theme.secondary : Theme.danger)
             }
             HStack(spacing: 20) {
                 Text("\("session") \(Format.money(session.cost))")

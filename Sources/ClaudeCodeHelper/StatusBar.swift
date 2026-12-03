@@ -228,8 +228,8 @@ struct PillDetail: View {
                         Text((session.project as NSString).lastPathComponent).font(.caption).foregroundStyle(Theme.secondary)
                     }
                     Text(session.title).lineLimit(1)
-                    if session.state(now: model.now) == .working, let tool = session.runningTool {
-                        Text("Running \(tool.components(separatedBy: "__").last ?? tool)").font(.caption).foregroundStyle(Theme.secondary)
+                    if let line = session.runningLine(now: model.now) {
+                        Text(line).font(.caption).foregroundStyle(session.stuckFor(now: model.now) == nil ? Theme.secondary : Theme.danger)
                     }
                     Text("\(Format.money(session.cost)) · context \(Format.tokens(session.context))")
                         .font(Theme.mono(12)).foregroundStyle(Theme.accentText)

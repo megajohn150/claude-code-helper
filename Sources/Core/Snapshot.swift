@@ -41,6 +41,23 @@ extension Session {
         return now.timeIntervalSince(end) < 600 ? .working : .idle
     }
 
+    static let stuckAfter: TimeInterval = 300
+
+    /// How long a tool has run with nothing new in the log, once that is long enough to look wrong; a permission prompt looks the same.
+    public func stuckFor(now: Date) -> TimeInterval? {
+        guard runningTool != nil, waitingSince == nil, state(now: now) != nil else { return nil }
+        let quiet = now.timeIntervalSince(end)
+        return quiet >= Self.stuckAfter ? quiet : nil
+    }
+
+    /// "Running Bash", or the same with how long it has been quiet; nil when no tool is running.
+    public func runningLine(now: Date) -> String? {
+        guard let tool = runningTool, waitingSince == nil, state(now: now) != nil else { return nil }
+        let name = tool.components(separatedBy: "__").last ?? tool   // connector tools are mcp__<server>__<tool>
+        if let quiet = stuckFor(now: now) { return "\(name): no progress for \(Format.duration(quiet)), stuck or waiting for approval" }
+        return state(now: now) == .working ? "Running \(name)" : nil
+    }
+
     /// Text to paste into a fresh session. Built from the stored prompt previews only; nothing is sent anywhere.
     public var handoff: String {
         let asked = messages.compactMap(\.text).suffix(15).map { "- \($0)" }.joined(separator: "\n")
