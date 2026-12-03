@@ -156,23 +156,17 @@ struct LimitCard: View {
     var length: TimeInterval
     var budget: DayBudget?   // the weekly card only
     var large = false        // the Overview: a ring and a big countdown instead of the figure and a bar
-    var wide = false         // large and roomy: the ring on the left, the lines on the right
 
     var body: some View {
         Card {
             Text(title).font(Theme.serif(15))
             if let percent = window.percent, large {
-                if wide {
-                    HStack(alignment: .top, spacing: 24) {
-                        ring(percent, countdown: false)
-                        VStack(alignment: .leading, spacing: 8) { countdown; lines; Spacer(minLength: 0); costLine }
-                    }
-                } else {
-                    ring(percent).frame(maxWidth: .infinity)
-                    lines
-                    Spacer(minLength: 0)
-                    costLine
+                HStack(alignment: .center, spacing: 24) {
+                    RingGauge(fraction: percent / 100, text: "\(Int(percent))%")
+                        .accessibilityElement().accessibilityLabel(title).accessibilityValue("\(Int(percent))%")
+                    VStack(alignment: .leading, spacing: 8) { countdown; lines }.fixedSize(horizontal: false, vertical: true)
                 }
+                costLine.padding(.top, 6)
             } else {
                 if let percent = window.percent {
                     Text("\(Int(percent))%").font(Theme.mono(32, .semibold))
@@ -189,18 +183,9 @@ struct LimitCard: View {
         }
     }
 
-    /// The ring with the countdown under it.
-    private func ring(_ percent: Double, countdown: Bool = true) -> some View {
-        VStack(spacing: 2) {
-            RingGauge(fraction: percent / 100, text: "\(Int(percent))%")
-                .accessibilityElement().accessibilityLabel(title).accessibilityValue("\(Int(percent))%")
-            if countdown { self.countdown }
-        }
-    }
-
     @ViewBuilder private var countdown: some View {
         if let resets = window.resets {
-            Text((window.estimated ? "~" : "") + Format.duration(resets.timeIntervalSince(now))).font(Theme.mono(22, .semibold))
+            Text((window.estimated ? "~" : "") + Format.duration(resets.timeIntervalSince(now))).font(Theme.mono(30, .semibold))
         }
     }
 
@@ -249,10 +234,11 @@ struct OverviewView: View {
                         ForEach(tips, id: \.self) { Text($0).font(.callout) }
                     }
                 }
-                Split(first: 3, second: 7, spacing: 12) {
+                HStack(spacing: 12) {
                     LimitCard(title: "5-hour window", window: model.fiveHour, cost: model.windowCost, now: model.now, length: Limits.session, large: true)
-                    LimitCard(title: "This week", window: model.week, cost: model.weekCost, now: model.now, length: Limits.weekLength, budget: model.weekBudget, large: true, wide: true)
+                    LimitCard(title: "This week", window: model.week, cost: model.weekCost, now: model.now, length: Limits.weekLength, budget: model.weekBudget, large: true)
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 limitNote
                 liveNow
                 HStack(spacing: 12) {

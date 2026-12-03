@@ -242,37 +242,12 @@ struct RingGauge: View {
     var text: String
     var body: some View {
         ZStack {
-            Circle().stroke(Theme.border, lineWidth: 12)
+            Circle().stroke(Theme.border, lineWidth: 14)
             Circle().trim(from: 0, to: min(max(fraction, 0), 1))
-                .stroke(fraction >= 0.85 ? Theme.danger : Theme.accent, style: StrokeStyle(lineWidth: 12, lineCap: .round))
+                .stroke(fraction >= 0.85 ? Theme.danger : Theme.accent, style: StrokeStyle(lineWidth: 14, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-            Text(text).font(Theme.mono(24, .semibold))
+            Text(text).font(Theme.mono(30, .semibold))
         }
-        .frame(width: 92, height: 92).padding(4)
-    }
-}
-
-/// Two views side by side in the ratio first:second, as tall as the taller one.
-struct Split: Layout {
-    var first: CGFloat, second: CGFloat, spacing: CGFloat
-
-    private func widths(_ total: CGFloat) -> (CGFloat, CGFloat) {
-        let room = max(0, total - spacing)
-        return (room * first / (first + second), room * second / (first + second))
-    }
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        guard subviews.count == 2, let total = proposal.width else { return .zero }
-        let w = widths(total)
-        let height = max(subviews[0].sizeThatFits(ProposedViewSize(width: w.0, height: nil)).height,
-                         subviews[1].sizeThatFits(ProposedViewSize(width: w.1, height: nil)).height)
-        return CGSize(width: total, height: height)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        guard subviews.count == 2 else { return }
-        let w = widths(bounds.width)
-        subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(width: w.0, height: bounds.height))
-        subviews[1].place(at: CGPoint(x: bounds.minX + w.0 + spacing, y: bounds.minY), proposal: ProposedViewSize(width: w.1, height: bounds.height))
+        .frame(width: 128, height: 128).padding(4)
     }
 }
