@@ -283,7 +283,7 @@ struct OverviewView: View {
                     Text("Percentages are \(Format.duration(age)) old.")
                 }
                 if !liveLimits {
-                    Button("Show live limit percentages (asks Claude Code every 10 minutes)") { liveLimits = true }
+                    Button("Show live limit percentages (asks Claude Code every 5 to 30 minutes)") { liveLimits = true }
                         .buttonStyle(PillButtonStyle(primary: true))
                 }
             }
@@ -546,6 +546,7 @@ struct SettingsView: View {
     @AppStorage(Keys.floating) private var floating = false
     @AppStorage(Keys.planPrice) private var planPrice = 0.0
     @AppStorage(Keys.liveLimits) private var liveLimits = false
+    @AppStorage(Keys.liveInterval) private var liveInterval = 10
     @AppStorage(Keys.notifySession) private var notifySession = false
     @AppStorage(Keys.notifyCache) private var notifyCache = false
     @AppStorage(Keys.notifyLimits) private var notifyLimits = false
@@ -619,8 +620,10 @@ struct SettingsView: View {
             }
             group("Limits") {
                 Toggle("Show live limit percentages", isOn: $liveLimits)
-                Text("Runs the Claude Code command line tool every 10 minutes and asks it for /usage. This uses none of your limit. The tool must be installed and signed in. It uses your Claude Code login, which this app does not read, and may renew that login by itself.")
+                Text("Runs the Claude Code command line tool at the interval below and asks it for /usage. This uses none of your limit. The tool must be installed and signed in. It uses your Claude Code login, which this app does not read, and may renew that login by itself.")
                     .font(Theme.callout).foregroundStyle(Theme.secondary)
+                row("Ask every") { Segments(label: "Interval", selection: $liveInterval, options: [(5, "5 min"), (10, "10 min"), (30, "30 min")]).frame(width: 240) }
+                    .opacity(liveLimits ? 1 : 0.4).disabled(!liveLimits)
             }
             group("Privacy") {
                 Text("Reads ~/.claude (history, settings, skills, plugins), ~/.claude.json and connector names from the Claude desktop app. Writes to your Claude Code settings only when you flip a plugin or skill switch. The app does not read your Claude Code login. It sends data itself only when you click \"Open a window now\"; with live limits on, Claude Code's tool asks Anthropic for your usage.")

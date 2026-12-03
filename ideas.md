@@ -35,8 +35,6 @@ Rules that apply to every item: English only in the app and the repository; use 
 ### Performance
 
 - **FSEvents instead of polling (111), M.** `TranscriptStore.refresh` walks the folder every 15 s (marked `shortcut:`). Watch `~/.claude/projects` with FSEvents for instant "answer ready" and less CPU; keep a slow poll as a fallback.
-- **Cache the statistics (113), S.** `StatisticsView` computes `snapshot.statistics(...)` in `body` on every render. Compute it once per snapshot and scope.
-- **Live limits interval (114), S.** Let the user pick 5, 10 or 30 minutes (now fixed at 10 in `AppModel.askForLimits`).
 
 ## From the solo review
 

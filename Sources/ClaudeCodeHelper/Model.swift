@@ -17,6 +17,7 @@ enum Keys {
     static let floatingClickThrough = "floatingClickThrough"
     static let floatingHideForClaude = "floatingHideForClaude"
     static let liveLimits = "liveUsage"   // not the old key: it consented to something else, so this starts off
+    static let liveInterval = "liveInterval"   // minutes between asks: 5, 10 or 30
     static let liveSpent = "liveUsageSpent"
     static let planPrice = "planPriceOverride" // 0 = detect
     static let notifySession = "notifySession"
@@ -199,7 +200,7 @@ final class AppModel: ObservableObject {
         await Notifier.shared.deliver(alerts, switches: switches)
     }
 
-    /// Every ten minutes at most, and only while the user has switched it on. Runs beside the refresh, which it must not delay.
+    /// At the chosen interval (10 minutes by default) at most, and only while the user has switched it on. Runs beside the refresh, which it must not delay.
     private func askForLimits() {
         let defaults = UserDefaults.standard
         guard defaults.bool(forKey: Keys.liveLimits) else {
@@ -209,7 +210,7 @@ final class AppModel: ObservableObject {
             return
         }
         defaults.removeObject(forKey: Keys.liveSpent)
-        guard !asking, Date().timeIntervalSince(lastAsk) > 600 else { return }
+        guard !asking, Date().timeIntervalSince(lastAsk) > Double(defaults.object(forKey: Keys.liveInterval) as? Int ?? 10) * 60 else { return }
         guard let tool = Resume.tool() else {
             liveError = LiveLimits.Failure.noTool.message
             return
