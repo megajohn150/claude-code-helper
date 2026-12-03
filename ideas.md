@@ -2,7 +2,7 @@
 
 ## Workflow (the author's rules for working through this list, apply in every session)
 
-Go through the items top to bottom, one at a time, and tell the author in Polish.
+When the author opens a session with just "lecimy" (or "go"), start at step 1 without asking what they mean. Go through the items top to bottom, one at a time, and talk to the author in Polish.
 
 1. Read the first item still on the list (skip any the author has asked to leave for later, but never remove those). Describe it in the message text: what it does, where its data comes from, the scope you propose, risks, what you did not check. Put the description in the message itself, not only in a next-step box, which the author may not see.
 2. Wait for the author to confirm: "ok" means build it, "next" means move on to the following item.
@@ -12,7 +12,7 @@ Go through the items top to bottom, one at a time, and tell the author in Polish
 
 Never strike an item the author has not accepted, and never strike a duplicate entry (for example the ring icon appears twice) unless told to.
 
-Picked by the author on 2026-12-02 from two reviews of the app: one written as the head of a web agency with ten Max plans ("agency"), one as a solo freelancer ("solo"). Numbers in brackets are the numbers in those reviews. Nothing here is built yet.
+Picked by the author on 2026-12-02 from two reviews of the app: one written as the head of a web agency with ten Max plans ("agency"), one as a solo freelancer ("solo"). Numbers in brackets are the numbers in those reviews. Built items are removed from the list as the author accepts them.
 
 Rules that apply to every item: English only in the app and the repository; use and extend the app's own controls in `Controls.swift` and colours in `Theme.swift` (no stock `Picker`, `List`, `Form`, toggles or buttons); every automation has its own switch and starts off; update `README.md` in the same commit as the change; one change per commit. Size: S is about an hour or two, M about a day.
 
@@ -20,7 +20,7 @@ Rules that apply to every item: English only in the app and the repository; use 
 
 ### Limits and live sessions
 
-- **Detect permission prompts (30), M.** Permission prompts leave nothing in the transcripts, so a session waiting for approval looks like "working". Claude Code's documented `Notification` hook fires with `notification_type: "permission_prompt"` after a prompt has waited about 6 seconds; its input has `session_id` (the transcript's id), `cwd`, `message` and `notification_type`, its exit code is ignored and it cannot change anything. Plan:
+- **Detect permission prompts (30), M. POSTPONED by the author on 2026-12-03: skip it, but keep it here; they will say when.** Permission prompts leave nothing in the transcripts, so a session waiting for approval looks like "working". Claude Code's documented `Notification` hook fires with `notification_type: "permission_prompt"` after a prompt has waited about 6 seconds; its input has `session_id` (the transcript's id), `cwd`, `message` and `notification_type`, its exit code is ignored and it cannot change anything. Plan:
   - A switch "Detect permission prompts", off by default, that adds one entry to `hooks.Notification` in `~/.claude/settings.json` (matcher `""`), shown to the user before it is written. Command: append stdin plus a newline to `~/Library/Application Support/ClaudeCodeHelper/events.jsonl`, silence errors and always `exit 0`, so a removed app never causes a "hook error". Create the file first with mode 0600.
   - Extend `PluginSettings` to insert and remove one element of a nested array, keeping the other bytes, with backup, re-parse check and undo. Recognise our entry by `ClaudeCodeHelper` in its command; never touch other hooks.
   - Read `events.jsonl` incrementally like the transcripts; trim it after reading. A prompt counts as answered once the session's transcript has any entry newer than the event, so no second hook is needed. New `Session.permissionSince`; "Needs your permission" on Live now cards, in the activity menu bar figure and as a notification (same rules as "waiting").
