@@ -9,6 +9,7 @@ struct HistoryCard: View {
     @State private var periods: [Period] = []
     @State private var picked: Date?     // start of the chosen period; nil: the current one
     @State private var scrollX = Date()
+    @State private var hover: Date?      // the date under the pointer
 
     private struct Key: Equatable { var unit: Period.Unit; var replies: Int; var day: Int }
     private var key: Key { Key(unit: unit, replies: model.snapshot.timeline.count, day: Int(model.now.timeIntervalSince1970 / 86400)) }
@@ -16,6 +17,7 @@ struct HistoryCard: View {
     // How much of the history one screen shows.
     private var visible: TimeInterval { [Period.Unit.day: 30.0, .week: 26 * 7, .month: 365][unit]! * 86400 }
     private var selected: Period? { periods.first { $0.start == picked } ?? periods.last }
+    private var hovered: Period? { hover.flatMap { date in periods.last { $0.start <= date && date < $0.end } } }
 
     var body: some View {
         Card {
@@ -41,6 +43,12 @@ struct HistoryCard: View {
         Chart(periods) { period in
             BarMark(x: .value("Period", period.start, unit: unit.component), y: .value("USD", period.cost))
                 .foregroundStyle(period.start == selected?.start ? Theme.accentText : Theme.accent.opacity(0.7))
+            if let hovered, hovered.start == period.start {
+                RuleMark(x: .value("Period", period.start, unit: unit.component)).lineStyle(StrokeStyle(lineWidth: 0))
+                    .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                        ChartTag(text: "\(short(period)) · \(Format.money(period.cost))")
+                    }
+            }
         }
         .chartScrollableAxes(.horizontal)
         .chartXVisibleDomain(length: visible)
@@ -59,17 +67,20 @@ struct HistoryCard: View {
             }
         }
         .chartOverlay { proxy in
-            GeometryReader { geometry in
-                Rectangle().fill(.clear).contentShape(Rectangle())
-                    .onTapGesture { location in
-                        guard let frame = proxy.plotFrame, let date: Date = proxy.value(atX: location.x - geometry[frame].origin.x) else { return }
-                        picked = periods.last { $0.start <= date }?.start
-                    }
-            }
+            ChartHoverLayer(proxy: proxy, hovered: $hover) { date in picked = periods.last { $0.start <= date }?.start }
         }
         .frame(height: 180)
         .environment(\.locale, Format.locale)
         .accessibilityLabel("Cost history")
+    }
+
+    private func short(_ period: Period) -> String {
+        let day = period.start.formatted(.dateTime.day().month(.abbreviated).locale(Format.locale))
+        switch unit {
+        case .day: return day
+        case .week: return "Week of " + day
+        case .month: return period.start.formatted(.dateTime.month(.abbreviated).year().locale(Format.locale))
+        }
     }
 
     private func title(_ period: Period) -> String {

@@ -1,3 +1,4 @@
+import Charts
 import Core
 import SwiftUI
 
@@ -297,5 +298,40 @@ extension View {
     /// This control with a "?" explaining it beside it.
     func hint(_ text: String) -> some View {
         HStack(spacing: 8) { self; InfoButton(text: text) }
+    }
+}
+
+/// Sits over a chart: reports the x value under the pointer (nil when it leaves) and, if given, the one clicked.
+struct ChartHoverLayer<X: Plottable>: View {
+    var proxy: ChartProxy
+    @Binding var hovered: X?
+    var onTap: ((X) -> Void)?
+
+    var body: some View {
+        GeometryReader { geometry in
+            Rectangle().fill(.clear).contentShape(Rectangle())
+                .onContinuousHover { phase in
+                    switch phase {
+                    case .active(let location):
+                        guard let frame = proxy.plotFrame else { return }
+                        hovered = proxy.value(atX: location.x - geometry[frame].origin.x)
+                    case .ended: hovered = nil
+                    }
+                }
+                .onTapGesture { location in
+                    guard let frame = proxy.plotFrame, let x: X = proxy.value(atX: location.x - geometry[frame].origin.x) else { return }
+                    onTap?(x)
+                }
+        }
+    }
+}
+
+/// The small label that follows a hovered point on a chart.
+struct ChartTag: View {
+    var text: String
+    var body: some View {
+        Text(text).font(Theme.mono(11, .semibold)).foregroundStyle(Theme.text)
+            .padding(.horizontal, 8).padding(.vertical, 4)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 6)).overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.border))
     }
 }

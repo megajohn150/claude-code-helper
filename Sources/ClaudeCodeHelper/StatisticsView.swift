@@ -11,6 +11,8 @@ struct StatisticsView: View {
     @State private var picked: String? // nil: follow the session working now
     @State private var pickedProject: String? // nil: the project worked in most recently
     @State private var usageTab = "Plugins"
+    @State private var hourHover: Double?
+    @State private var contextHover: Double?
     @AppStorage("statisticsTab") private var tab = "Cost"
 
     private var one: Bool { scope == .session }
@@ -197,7 +199,14 @@ struct StatisticsView: View {
                     PointMark(x: .value("Message", index + 1), y: .value("Context", message.context))
                         .symbolSize(18)
                         .accessibilityValue("\(Format.tokens(message.context)), \(Format.money(message.cost))")
+                    if index + 1 == Int((contextHover ?? -9).rounded()) {
+                        RuleMark(x: .value("Message", index + 1)).lineStyle(StrokeStyle(lineWidth: 0))
+                            .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                                ChartTag(text: "#\(index + 1) · \(Format.tokens(message.context)) · \(Format.money(message.cost))")
+                            }
+                    }
                 }
+                .chartOverlay { proxy in ChartHoverLayer(proxy: proxy, hovered: $contextHover) }
                 .foregroundStyle(Theme.accent)
                 .chartXScale(domain: 1...max(points.count, 2))
                 .chartXAxis { axis { "\($0)" } }
@@ -226,7 +235,14 @@ struct StatisticsView: View {
             Chart(Array(s.hours.enumerated()), id: \.offset) { hour, cost in
                 BarMark(x: .value("Hour", hour), y: .value("USD", cost), width: .fixed(16))
                     .foregroundStyle(Theme.accent)
+                if hour == Int((hourHover ?? -9).rounded()) {
+                    RuleMark(x: .value("Hour", hour)).lineStyle(StrokeStyle(lineWidth: 0))
+                        .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                            ChartTag(text: "\(hour):00 · \(Format.money(cost))")
+                        }
+                }
             }
+            .chartOverlay { proxy in ChartHoverLayer(proxy: proxy, hovered: $hourHover) }
             .chartXScale(domain: -1...24)
             .chartXAxis { axis { "\($0)" } }
             .chartYAxis { axis { Format.compactMoney(Double($0)) } }

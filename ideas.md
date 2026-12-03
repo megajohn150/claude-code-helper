@@ -29,7 +29,6 @@ Rules that apply to every item: English only in the app and the repository; use 
 
 ### Layout and design
 
-- **Values on hover (88), S.** History and Statistics charts show a value only after a click; show it on hover too.
 - **Colours per model (90), S.** A fixed colour for each model family on every chart and bar, so cost can be split by model at a glance (for example History bars stacked by model).
 - **Appearance setting (93), S.** System, Light or Dark, density and text size. Colours stay in `Theme`.
 - **Button hierarchy (94), S.** Destructive actions ("Forget the token", "Remove", undo) in the danger colour, clearer disabled states.
