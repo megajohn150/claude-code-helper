@@ -117,10 +117,10 @@ extension MainView {
         Button { section = item } label: {
             HStack(spacing: 10) {
                 Image(systemName: item.icon).foregroundStyle(Theme.accentText).frame(width: 20)
-                Text(item.title).font(.body.weight(section == item ? .semibold : .regular))
+                Text(item.title).font(.body.weight(section == item ? .semibold : .regular)).lineLimit(1).layoutPriority(1)
                 if item == .overview, model.menuData.waiting > 0 {
                     Spacer(minLength: 4)
-                    Text("\(model.menuData.waiting) waiting").font(Theme.mono(11, .semibold)).foregroundStyle(Theme.accentText)
+                    Text("\(model.menuData.waiting)").font(Theme.mono(11, .semibold)).accessibilityLabel("\(model.menuData.waiting) waiting").help("\(model.menuData.waiting) waiting for you").foregroundStyle(Theme.accentText)
                         .lineLimit(1).fixedSize()
                         .padding(.horizontal, 7).padding(.vertical, 2).background(Theme.accent.opacity(0.18), in: Capsule())
                 }
