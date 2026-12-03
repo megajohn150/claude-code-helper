@@ -10,7 +10,7 @@ When the author opens a session with just "lecimy" (or "go"), start at step 1 wi
 4. The author tests it, or you test it yourself if the author cannot (for example on screenshots).
 5. If it is fine, the item is struck from this list (the build commit already removes it) and you go on to the next one. If something is wrong, the author says what to change and the item is assessed again.
 
-Never strike an item the author has not accepted, and never strike a duplicate entry (for example the ring icon appears twice) unless told to.
+Never strike an item the author has not accepted, and never strike a duplicate entry unless told to.
 
 Picked by the author on 2026-12-02 from two reviews of the app: one written as the head of a web agency with ten Max plans ("agency"), one as a solo freelancer ("solo"). Numbers in brackets are the numbers in those reviews. Built items are removed from the list as the author accepts them.
 
@@ -32,12 +32,8 @@ Rules that apply to every item: English only in the app and the repository; use 
 - **Signed and notarized release (103), M.** Needs the paid Apple Developer Program (99 USD a year), a Developer ID Application certificate and a notarization password the author stores in the Keychain themselves. Then `scripts/build.sh` signs with the hardened runtime, makes a DMG with `hdiutil`, notarizes with `notarytool` and staples. Check that running `claude`, `/usr/bin/script`, the Keychain and notifications still work under the hardened runtime. GitHub Releases needs a remote (there is none yet); a Homebrew tap is a small extra repository. Notarization is "out of scope" in `docs/intent/claude-code-helper.md`: update that first. Free fallback: publish the ad-hoc signed build with "Open Anyway" instructions in the README.
 - **Screenshots and changelog (106), S.** Screenshots in the README (never ones showing real prompts) and a CHANGELOG.
 
-## From the solo review
-
-- **Ring icon (solo 3).** Same as the ring icon above.
-
 ## Maybe (the author is not sure yet)
 
 - **Update check (agency 104), M.** "A new version is available" from GitHub Releases. Network use, so a switch that starts off. Sparkle would add a dependency; a plain check of the latest release does not. Needs GitHub Releases first.
-- **CI (agency 108), S.** GitHub Actions running `swift build` and `swift test` on every push. Needs a GitHub remote.
+- **CI (agency 108), S.** GitHub Actions running `swift build` and `swift test` on every push. The GitHub remote exists now.
 - **Git link (agency 115), L.** Commits made during a session and the cost per commit ("this landing page took 4 h and $38"). Needs project folders, which the app deliberately does not read (macOS permission prompts): ask for each folder with `NSOpenPanel` and keep a security-scoped bookmark. Branch names are already in the transcripts (`gitBranch`), which could be a cheaper first step.
