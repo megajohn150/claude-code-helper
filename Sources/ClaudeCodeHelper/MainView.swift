@@ -123,6 +123,10 @@ struct LimitCard: View {
                 Text("\(window.estimated ? "resets about" : "resets") \(Format.date(resets))" + (window.percent == nil ? "" : " · \(Format.duration(resets.timeIntervalSince(now)))"))
                     .font(.callout).foregroundStyle(Theme.secondary)
             }
+            if length == Limits.weekLength, let pace = Limits.pace(window, length: length, now: now) {
+                Text("\(Int(pace.gone * 100))% of the week gone · about \(Int(pace.perDay.rounded()))% a day left")
+                    .font(.callout).foregroundStyle(Theme.secondary)
+            }
             if let full = Limits.fullAt(window, length: length, now: now) {
                 Text("At this pace full \(Format.date(full))").font(.callout.weight(.semibold)).foregroundStyle(Theme.danger)
             }

@@ -415,6 +415,20 @@ final class CoreTests: XCTestCase {
         XCTAssertNil(full(20, left: Limits.session - 60), "too early")
     }
 
+    func testPace() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func pace(_ percent: Double?, left: TimeInterval, estimated: Bool = false) -> (gone: Double, perDay: Double)? {
+            Limits.pace(LimitWindow(percent: percent, resets: now + left, estimated: estimated), length: Limits.weekLength, now: now)
+        }
+        let p = try XCTUnwrap(pace(60, left: 4 * 86400))
+        XCTAssertEqual(p.gone, 3.0 / 7, accuracy: 1e-9)
+        XCTAssertEqual(p.perDay, 10, accuracy: 1e-9)
+        XCTAssertNil(pace(nil, left: 86400), "no percent")
+        XCTAssertNil(pace(60, left: 86400, estimated: true))
+        XCTAssertNil(pace(60, left: 8 * 86400), "reset further away than the window")
+        XCTAssertEqual(try XCTUnwrap(pace(120, left: 86400)).perDay, 0, "never negative")
+    }
+
     func testWorking() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         var file = FileData()

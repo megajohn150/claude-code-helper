@@ -73,6 +73,14 @@ public enum Limits {
         return full < resets ? full : nil
     }
 
+    /// Share of the window already gone (0-1) and the percent of the limit still free per remaining day; nil without a reported percent and reset.
+    public static func pace(_ window: LimitWindow, length: TimeInterval, now: Date) -> (gone: Double, perDay: Double)? {
+        guard let percent = window.percent, let resets = window.resets, !window.estimated else { return nil }
+        let left = resets.timeIntervalSince(now)
+        guard left > 0, left <= length else { return nil }
+        return (1 - left / length, max(0, 100 - percent) / (left / 86400))
+    }
+
     /// A window starts with the first message after the previous one ended.
     /// shortcut: only sees this Mac's Claude Code logs; claude.ai chats and other machines also open windows.
     public static func estimatedReset(activity: [Date], now: Date) -> Date? {
