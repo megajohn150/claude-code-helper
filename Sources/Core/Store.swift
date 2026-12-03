@@ -30,7 +30,7 @@ public actor TranscriptStore {
     }
 
     /// Returns a new snapshot, or nil when nothing changed since the last call.
-    /// shortcut: polls file sizes instead of FSEvents; fine for hundreds of files, switch if it shows up in CPU use.
+    /// Walks the folder and compares file sizes; the app calls it when `FolderWatcher` reports a change and on a slow poll.
     /// `progress(done, total)` is called now and then while files are read, for a first run that takes a while.
     public func refresh(force: Bool = false, progress: (@Sendable (Int, Int) -> Void)? = nil) -> Snapshot? {
         let keys: [URLResourceKey] = [.fileSizeKey, .contentModificationDateKey]

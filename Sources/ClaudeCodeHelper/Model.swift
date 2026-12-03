@@ -62,6 +62,7 @@ final class AppModel: ObservableObject {
     private var awake: NSObjectProtocol?
 
     private var timer: Task<Void, Never>?
+    private var watcher: FolderWatcher?
     private let store: TranscriptStore
     private let accountURL: URL
     private let configURL: URL
@@ -85,12 +86,21 @@ final class AppModel: ObservableObject {
                                 cacheURL: support.appendingPathComponent("ClaudeCodeHelper/index.json"),
                                 configURL: config,
                                 desktopURL: support.appendingPathComponent("Claude/claude-code-sessions"))
+        // Changes in the history wake the loop at once; the slow poll covers a missed event and the clock (limits, cache timers).
+        let (wake, signal) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        watcher = FolderWatcher(path: config.appendingPathComponent("projects").path) { signal.yield() }
+        let poll = watcher == nil ? 15 : 30
         timer = Task { [weak self] in
             var first = true
             while !Task.isCancelled {
                 await self?.refresh(force: first)
                 first = false
-                try? await Task.sleep(for: .seconds(15))
+                await withTaskGroup(of: Void.self) { group in
+                    group.addTask { try? await Task.sleep(for: .seconds(poll)) }
+                    group.addTask { var events = wake.makeAsyncIterator(); _ = await events.next() }
+                    await group.next()
+                    group.cancelAll()
+                }
             }
         }
     }
