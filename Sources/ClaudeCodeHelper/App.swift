@@ -13,7 +13,17 @@ struct HelperApp: App {
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1040, height: 700)
+        .commands { CommandGroup(replacing: .appInfo) { AboutMenuItem() } }
+        Window("About Claude Code Helper", id: "about") {
+            AboutView().environment(\.locale, Format.locale)
+        }
+        .windowStyle(.hiddenTitleBar).windowResizability(.contentSize)
     }
+}
+
+struct AboutMenuItem: View {
+    @Environment(\.openWindow) private var openWindow
+    var body: some View { Button("About Claude Code Helper") { openWindow(id: "about"); NSApp.activate(ignoringOtherApps: true) } }
 }
 
 /// The menu bar item ignores padding and drops all but one image and one text, so the whole label is drawn into one template image.
