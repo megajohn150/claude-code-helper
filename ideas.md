@@ -1,5 +1,17 @@
 # Ideas to build
 
+## Workflow (the author's rules for working through this list, apply in every session)
+
+Go through the items top to bottom, one at a time, and tell the author in Polish.
+
+1. Read the first item still on the list (skip any the author has asked to leave for later, but never remove those). Describe it in the message text: what it does, where its data comes from, the scope you propose, risks, what you did not check. Put the description in the message itself, not only in a next-step box, which the author may not see.
+2. Wait for the author to confirm: "ok" means build it, "next" means move on to the following item.
+3. Build it and commit (one change per commit, README updated in the same commit). Then rebuild the app and replace `/Applications/Claude Code Helper.app` with the new build, so the author can test it at once (see `CLAUDE.md`).
+4. The author tests it, or you test it yourself if the author cannot (for example on screenshots).
+5. If it is fine, the item is struck from this list (the build commit already removes it) and you go on to the next one. If something is wrong, the author says what to change and the item is assessed again.
+
+Never strike an item the author has not accepted, and never strike a duplicate entry (for example the ring icon appears twice) unless told to.
+
 Picked by the author on 2026-12-02 from two reviews of the app: one written as the head of a web agency with ten Max plans ("agency"), one as a solo freelancer ("solo"). Numbers in brackets are the numbers in those reviews. Nothing here is built yet.
 
 Rules that apply to every item: English only in the app and the repository; use and extend the app's own controls in `Controls.swift` and colours in `Theme.swift` (no stock `Picker`, `List`, `Form`, toggles or buttons); every automation has its own switch and starts off; update `README.md` in the same commit as the change; one change per commit. Size: S is about an hour or two, M about a day.
