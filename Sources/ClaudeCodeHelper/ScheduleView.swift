@@ -108,7 +108,7 @@ struct ScheduleView: View {
                     : blocked.contains(sent) ? " · opens nothing, an earlier window is still open" : ""
                 Text(Format.date(sent) + note).font(Theme.mono(12)).foregroundStyle(note.isEmpty ? Theme.text : Theme.danger)
             }
-            Button("Remove") { schedule.wrappedValue.once = nil }.buttonStyle(PillButtonStyle())
+            Button("Remove") { schedule.wrappedValue.once = nil }.buttonStyle(PillButtonStyle(danger: true))
             Text("Copy the request below. The same request leaves this weekday out of the weekly tasks, so copy it once more after that day.")
                 .font(Theme.callout).foregroundStyle(Theme.secondary)
         } else {

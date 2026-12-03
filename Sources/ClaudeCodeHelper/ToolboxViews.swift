@@ -49,7 +49,7 @@ struct SettingsChange: View {
         if let error = model.pluginError { Text(error).foregroundStyle(Theme.danger) }
         if let change = model.pluginChange {
             Button("Undo the last change (\(change.id))") { model.undoPluginChange() }
-                .buttonStyle(PillButtonStyle())
+                .buttonStyle(PillButtonStyle(danger: true))
         }
     }
 }

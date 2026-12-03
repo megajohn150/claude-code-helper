@@ -37,7 +37,7 @@ struct OpenWindowForm: View {
                             (self.trigger, message) = (await Task.detached { OpenWindow.forget(); return OpenWindow.load() }.value, nil)
                         }
                     }
-                    .buttonStyle(PillButtonStyle())
+                    .buttonStyle(PillButtonStyle(danger: true))
                 }
             } else {
                 Text("Make a cloud task on claude.ai/code/routines with the prompt \"Reply with the single word OK.\", add an API trigger to it, and paste its address and token here.")

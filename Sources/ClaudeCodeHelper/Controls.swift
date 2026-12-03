@@ -48,14 +48,17 @@ struct RowButtonStyle: ButtonStyle {
 
 struct PillButtonStyle: ButtonStyle {
     var primary = false
+    var danger = false   // removes or reverts something: red text and outline
+    @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(Theme.callout.weight(.semibold))
-            .foregroundStyle(primary ? Color(.sRGB, red: 0.1, green: 0.09, blue: 0.08) : Theme.text)
+            .foregroundStyle(primary ? Color(.sRGB, red: 0.1, green: 0.09, blue: 0.08) : danger ? Theme.danger : Theme.text)
             .padding(.horizontal, 14).padding(.vertical, 6)
             .background(primary ? Theme.accent : Theme.card, in: Capsule())
-            .overlay(Capsule().stroke(primary ? .clear : Theme.border))
-            .opacity(configuration.isPressed ? 0.7 : 1)
+            .overlay(Capsule().stroke(primary ? .clear : danger ? Theme.danger.opacity(0.6) : Theme.border))
+            .opacity(!enabled ? 0.4 : configuration.isPressed ? 0.7 : 1)
+            .saturation(enabled ? 1 : 0)
     }
 }
 

@@ -29,7 +29,6 @@ Rules that apply to every item: English only in the app and the repository; use 
 
 ### Layout and design
 
-- **Button hierarchy (94), S.** Destructive actions ("Forget the token", "Remove", undo) in the danger colour, clearer disabled states.
 - **About window (95), S.** Version, licence, link to the repository.
 - **Consistent type and spacing (97), S.** Card titles are 13, 14 or 15 pt in different places; add size and spacing tokens to `Theme` and use them.
 - **Distinct page icons (98), S.** Report and Statistics look alike in the sidebar.
