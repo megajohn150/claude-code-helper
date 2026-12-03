@@ -31,16 +31,26 @@ public actor TranscriptStore {
 
     /// Returns a new snapshot, or nil when nothing changed since the last call.
     /// shortcut: polls file sizes instead of FSEvents; fine for hundreds of files, switch if it shows up in CPU use.
-    public func refresh(force: Bool = false) -> Snapshot? {
+    /// `progress(done, total)` is called now and then while files are read, for a first run that takes a while.
+    public func refresh(force: Bool = false, progress: (@Sendable (Int, Int) -> Void)? = nil) -> Snapshot? {
         let keys: [URLResourceKey] = [.fileSizeKey, .contentModificationDateKey]
         var changed = false
+        // First find what needs reading, so the progress has a total.
+        var todo: [(url: URL, size: UInt64, modified: Date)] = []
         let walker = FileManager.default.enumerator(at: root, includingPropertiesForKeys: keys)
         while let url = walker?.nextObject() as? URL {
             guard url.pathExtension == "jsonl", let v = try? url.resourceValues(forKeys: Set(keys)),
                   let size = v.fileSize.map(UInt64.init), let modified = v.contentModificationDate else { continue }
-            var data = files[url.path] ?? FileData()
+            let data = files[url.path] ?? FileData()
             let complete = data.context != nil && data.calls != nil
             if data.size == size && data.modified == modified && complete { continue }
+            todo.append((url, size, modified))
+        }
+        for (index, item) in todo.enumerated() {
+            if index % 10 == 0 { progress?(index, todo.count) }
+            let (url, size, modified) = item
+            var data = files[url.path] ?? FileData()
+            let complete = data.context != nil && data.calls != nil
             // Rewritten, or indexed before context sizes or tool calls were collected: read again from the start.
             if size < data.offset || !complete { data = FileData() }
             do { try TranscriptParser.read(url, into: &data) } catch { continue }
@@ -50,6 +60,7 @@ public actor TranscriptStore {
             files[url.path] = data
             changed = true
         }
+        if !todo.isEmpty { progress?(todo.count, todo.count) }
         // Deleted transcripts stay in the cache on purpose: Claude Code prunes old ones and the cost history should survive.
         unsaved = unsaved || changed
         // Rewriting megabytes every poll would wear the SSD; a crash only means re-reading the gap.

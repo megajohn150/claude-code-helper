@@ -56,7 +56,14 @@ struct MainView: View {
             Rectangle().fill(Theme.border).frame(width: 1)
             Group {
                 if model.loading {
-                    ProgressView { Text("Reading your Claude Code history…") }.progressViewStyle(SpinnerStyle())
+                    VStack(spacing: 14) {
+                        ProgressView { Text("Reading your Claude Code history…") }.progressViewStyle(SpinnerStyle())
+                        if let progress = model.loadProgress, progress.total > 0 {
+                            Bar(fraction: Double(progress.done) / Double(progress.total), warns: false).frame(width: 260)
+                            Text("Reading \(min(progress.done, progress.total).formatted(.number.locale(Format.locale))) of \(progress.total.formatted(.number.locale(Format.locale))) files")
+                                .font(Theme.mono(12)).foregroundStyle(Theme.secondary)
+                        }
+                    }
                 } else {
                     switch section {
                     case .overview: OverviewView()

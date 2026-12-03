@@ -36,6 +36,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var account = AccountInfo()
     @Published private(set) var now = Date()
     @Published private(set) var loading = true
+    /// Files read so far and in all, while the history is first read.
+    @Published private(set) var loadProgress: (done: Int, total: Int)?
     @Published private(set) var weekBudget = UserDefaults.standard.data(forKey: "weekBudget").flatMap { try? JSONDecoder().decode(DayBudget.self, from: $0) }
     /// Set by the menu bar pills; the main window shows it and clears it.
     @Published var requestedSection: Section?
@@ -151,7 +153,8 @@ final class AppModel: ObservableObject {
     func search(_ query: String) async -> [String: String] { await store.search(query) }
 
     func refresh(force: Bool = false) async {
-        if let fresh = await store.refresh(force: force) { snapshot = fresh }
+        @Sendable func report(_ done: Int, _ total: Int) { Task { @MainActor in AppModel.shared.loadProgress = (done, total) } }
+        if let fresh = await store.refresh(force: force, progress: loading ? report : nil) { snapshot = fresh }
         var info = (try? Data(contentsOf: accountURL)).map(AccountInfo.init(json:)) ?? AccountInfo()
         askForLimits()
         if let live { info.apply(fiveHour: live.reading.fiveHour, week: live.reading.week, fetched: live.date) }

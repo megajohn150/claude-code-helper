@@ -53,6 +53,27 @@ final class FormatTests: XCTestCase {
     }
 }
 
+final class LoadProgressTests: XCTestCase {
+    private final class Seen: @unchecked Sendable {
+        let lock = NSLock()
+        var calls: [[Int]] = []
+        func add(_ done: Int, _ total: Int) { lock.lock(); calls.append([done, total]); lock.unlock() }
+    }
+
+    func testProgressCountsFilesAndEndsAtTheTotal() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("cch-progress-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        for i in 0..<25 { try Data("{}\n".utf8).write(to: root.appendingPathComponent("s\(i).jsonl")) }
+        let seen = Seen()
+        _ = await TranscriptStore(root: root, cacheURL: nil).refresh(progress: { seen.add($0, $1) })
+        XCTAssertEqual(seen.calls.map { $0[1] }, Array(repeating: 25, count: seen.calls.count))
+        XCTAssertEqual(seen.calls.first, [0, 25])
+        XCTAssertEqual(seen.calls.last, [25, 25])
+        XCTAssertEqual(seen.calls.map { $0[0] }, seen.calls.map { $0[0] }.sorted())
+    }
+}
+
 final class OptionFilterTests: XCTestCase {
     func testMatching() {
         let options = [("a", "12 Dec · Fix the Login"), ("b", "3 Dec · Zażółć"), ("c", "Statistics tabs")]
