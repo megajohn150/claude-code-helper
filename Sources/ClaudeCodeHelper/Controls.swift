@@ -235,3 +235,19 @@ struct SpinnerStyle: ProgressViewStyle {
         }
     }
 }
+
+/// A limit as a ring with its figure inside; red from 85% like the bars.
+struct RingGauge: View {
+    var fraction: Double
+    var text: String
+    var body: some View {
+        ZStack {
+            Circle().stroke(Theme.border, lineWidth: 12)
+            Circle().trim(from: 0, to: min(max(fraction, 0), 1))
+                .stroke(fraction >= 0.85 ? Theme.danger : Theme.accent, style: StrokeStyle(lineWidth: 12, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            Text(text).font(Theme.mono(28, .semibold))
+        }
+        .frame(width: 118, height: 118).padding(6)
+    }
+}

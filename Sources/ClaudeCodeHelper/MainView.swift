@@ -155,11 +155,18 @@ struct LimitCard: View {
     var now: Date
     var length: TimeInterval
     var budget: DayBudget?   // the weekly card only
+    var large = false        // the Overview: a ring and a big countdown instead of the figure and a bar
 
     var body: some View {
         Card {
             Text(title).font(Theme.serif(15))
-            if let percent = window.percent {
+            if let percent = window.percent, large {
+                RingGauge(fraction: percent / 100, text: "\(Int(percent))%").frame(maxWidth: .infinity)
+                    .accessibilityElement().accessibilityLabel(title).accessibilityValue("\(Int(percent))%")
+                if let resets = window.resets {
+                    Text((window.estimated ? "~" : "") + Format.duration(resets.timeIntervalSince(now))).font(Theme.mono(22, .semibold)).frame(maxWidth: .infinity)
+                }
+            } else if let percent = window.percent {
                 Text("\(Int(percent))%").font(Theme.mono(32, .semibold))
                 Bar(fraction: percent / 100)
                     .accessibilityLabel(title).accessibilityValue("\(Int(percent))%")
@@ -210,11 +217,12 @@ struct OverviewView: View {
                     }
                 }
                 HStack(spacing: 12) {
-                    LimitCard(title: "5-hour window", window: model.fiveHour, cost: model.windowCost, now: model.now, length: Limits.session)
-                    LimitCard(title: "This week", window: model.week, cost: model.weekCost, now: model.now, length: Limits.weekLength, budget: model.weekBudget)
+                    LimitCard(title: "5-hour window", window: model.fiveHour, cost: model.windowCost, now: model.now, length: Limits.session, large: true)
+                    LimitCard(title: "This week", window: model.week, cost: model.weekCost, now: model.now, length: Limits.weekLength, budget: model.weekBudget, large: true)
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 limitNote
+                liveNow
                 HStack(spacing: 12) {
                     stat("Today", model.todayCost, note: "yesterday " + Format.money(model.yesterdayCost))
                     stat("This month", model.monthCost, note: "last month " + Format.money(model.lastMonthCost))
@@ -223,17 +231,20 @@ struct OverviewView: View {
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 HistoryCard()
-                let live = model.snapshot.sessions.filter { $0.state(now: model.now) != nil }
-                if live.isEmpty {
-                    if let session = model.latestSession { summary("Latest session", session) }
-                } else {
-                    Text("Live now").font(Theme.serif(15)).accessibilityAddTraits(.isHeader)
-                    ForEach(live) { summary($0.state(now: model.now)!.rawValue.capitalized, $0) }
-                }
                 if !model.snapshot.unpricedModels.isEmpty {
                     Text("Not priced (unknown model): " + model.snapshot.unpricedModels.sorted().joined(separator: ", "))
                         .font(.callout).foregroundStyle(Theme.danger)
                 }
+        }
+    }
+
+    @ViewBuilder private var liveNow: some View {
+        let live = model.snapshot.sessions.filter { $0.state(now: model.now) != nil }
+        if live.isEmpty {
+            if let session = model.latestSession { summary("Latest session", session) }
+        } else {
+            Text("Live now").font(Theme.serif(15)).accessibilityAddTraits(.isHeader)
+            ForEach(live) { summary($0.state(now: model.now)!.rawValue.capitalized, $0) }
         }
     }
 
@@ -260,7 +271,7 @@ struct OverviewView: View {
     private func stat(_ title: String, _ value: Double, note: String? = nil) -> some View {
         Card {
             Text(title).font(Theme.serif(13))
-            Text(Format.money(value)).font(Theme.mono(20, .semibold)).minimumScaleFactor(0.6).lineLimit(1)
+            Text(Format.money(value)).font(Theme.mono(17, .semibold)).minimumScaleFactor(0.6).lineLimit(1)
             if let note { Text(note).font(.caption).foregroundStyle(Theme.secondary).lineLimit(1) }
         }
     }
@@ -269,7 +280,7 @@ struct OverviewView: View {
         Card {
             Text("Saved this month").font(Theme.serif(13))
             if let price = model.planPrice {
-                Text(Format.money(max(0, model.monthCost - price))).font(Theme.mono(20, .semibold)).foregroundStyle(Theme.accentText)
+                Text(Format.money(max(0, model.monthCost - price))).font(Theme.mono(17, .semibold)).foregroundStyle(Theme.accentText)
                     .minimumScaleFactor(0.6).lineLimit(1)
                 Text("vs \(model.account.plan ?? "plan") $\(Int(price))").font(.caption).foregroundStyle(Theme.secondary)
             } else {
