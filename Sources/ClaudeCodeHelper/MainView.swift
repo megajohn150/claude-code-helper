@@ -568,11 +568,10 @@ struct SettingsView: View {
             }
             group("Power") {
                 Toggle("Keep the Mac awake while Claude Code is working", isOn: $keepAwake)
-                Text("Stops idle sleep until 10 minutes after the last activity. Closing the lid still puts the Mac to sleep.")
-                    .font(.callout).foregroundStyle(Theme.secondary)
+                    .hint("Stops idle sleep until 10 minutes after the last activity. Closing the lid still puts the Mac to sleep.")
             }
             group("Notifications") {
-                Toggle("Session is getting long or expensive", isOn: $notifySession)
+                Toggle("Session is getting long or expensive", isOn: $notifySession).hint("Costs are at API prices.")
                 HStack {
                     Text("Expensive from")
                     Spacer()
@@ -587,20 +586,13 @@ struct SettingsView: View {
                                 range: 100_000...750_000, step: 10_000) { "\(Int($0) / 1000)k" }
                 }
                 .padding(.leading, 22).disabled(!notifySession).opacity(notifySession ? 1 : 0.45)
-                Text("Costs are at API prices.")
-                    .font(.callout).foregroundStyle(Theme.secondary)
                 Toggle("Answer is ready", isOn: $notifyReady)
-                Text("As soon as a reply is finished.")
-                    .font(.callout).foregroundStyle(Theme.secondary)
+                    .hint("As soon as a reply is finished. Not sent while the Claude app is in front, or if you have looked at it since the session stopped. Notifications leave the Notification Centre after 5 minutes.")
                 Toggle("Session is waiting for your answer", isOn: $notifyWaiting)
-                Text("A question or a plan, after 2 minutes. Permission prompts cannot be detected.")
-                    .font(.callout).foregroundStyle(Theme.secondary)
-                Text("Neither is sent while the Claude app is in front, or if you have looked at it since the session stopped. Notifications leave the Notification Centre after 5 minutes.")
-                    .font(.callout).foregroundStyle(Theme.secondary)
+                    .hint("A question or a plan, after 2 minutes. Permission prompts cannot be detected. Not sent while the Claude app is in front, or if you have looked at it since the session stopped.")
                 Toggle("Prompt cache is about to expire", isOn: $notifyCache)
                 Toggle("Limit is low (80%) or renewed", isOn: $notifyLimits)
-                Text("Limit notifications need live limit percentages or a recent figure from Claude Code. The app has to be running.")
-                    .font(.callout).foregroundStyle(Theme.secondary)
+                    .hint("Limit notifications need live limit percentages or a recent figure from Claude Code. The app has to be running.")
                 if blocked {
                     Text("Notifications are not allowed. Turn them on for Claude Code Helper in System Settings.")
                         .font(.callout).foregroundStyle(Theme.accentText)

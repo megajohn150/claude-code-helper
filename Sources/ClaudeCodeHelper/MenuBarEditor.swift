@@ -30,8 +30,6 @@ struct MenuBarEditor: View {
             row("Left margin") { margin("Left margin", \.left) }
             row("Right margin") { margin("Right margin", \.right) }
             FigureList(config: Binding(get: { config }, set: { model.setMenuBar($0) }))
-            Text("Short is the figure alone, Normal adds a hint, Full adds words. Figures with nothing to show yet (no reset time, no session) are skipped.")
-                .font(.callout).foregroundStyle(Theme.secondary)
         }
         .disabled(!shown).opacity(shown ? 1 : 0.5)
     }
@@ -57,6 +55,7 @@ struct MenuBarEditor: View {
 /// The figures to show: on or off, room taken, and order. Used by the menu bar and the floating window.
 struct FigureList: View {
     @Binding var config: MenuBarConfig
+    private let help = "Short is the figure alone, Normal adds a hint, Full adds words. Figures with nothing to show yet (no reset time, no session) are skipped."
 
     private func edit(_ change: (inout MenuBarConfig) -> Void) {
         var copy = config
@@ -66,7 +65,7 @@ struct FigureList: View {
     }
 
     var body: some View {
-        Text("Figures").font(.callout.weight(.semibold)).padding(.top, 4)
+        HStack(spacing: 8) { Text("Figures").font(.callout.weight(.semibold)); InfoButton(text: help) }.padding(.top, 4)
         ForEach(config.items) { item in
             HStack(spacing: 10) {
                 Toggle(item.kind.title, isOn: Binding(get: { item.on }, set: { value in edit { $0.set(item.kind) { $0.on = value } } }))
@@ -114,8 +113,7 @@ struct FloatingEditor: View {
                 ValueSlider(label: "Floating window opacity", value: $opacity, range: 0.3...1, step: 0.05) { "\(Int($0 * 100))%" }
             }
             Toggle("Let clicks pass through", isOn: $clickThrough)
-            Text("Then the window cannot be moved or closed with the mouse: switch it off here or in the menu bar panel.")
-                .font(.callout).foregroundStyle(Theme.secondary)
+                .hint("Then the window cannot be moved or closed with the mouse: switch it off here or in the menu bar panel.")
             Toggle("Hide while the Claude app is in front", isOn: $hideForClaude)
             FigureList(config: Binding(get: { Self.config(stored) },
                                        set: { stored = (try? JSONEncoder().encode($0)).map { String(decoding: $0, as: UTF8.self) } ?? "" }))

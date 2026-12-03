@@ -251,3 +251,30 @@ struct RingGauge: View {
         .frame(width: 128, height: 128).padding(4)
     }
 }
+
+/// A small "?" that opens a short explanation; keeps long notes off the page.
+struct InfoButton: View {
+    var text: String
+    @State private var open = false
+
+    var body: some View {
+        Button { open.toggle() } label: {
+            Text("?").font(.caption.weight(.bold)).foregroundStyle(Theme.secondary)
+                .frame(width: 20, height: 20).background(Theme.card, in: Circle()).overlay(Circle().stroke(Theme.border)).contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("More information").accessibilityHint(text)
+        .popover(isPresented: $open, arrowEdge: .bottom) {
+            Text(text).font(.callout).fixedSize(horizontal: false, vertical: true)
+                .padding(14).frame(width: 300, alignment: .leading)
+                .foregroundStyle(Theme.text).background(Theme.background)
+        }
+    }
+}
+
+extension View {
+    /// This control with a "?" explaining it beside it.
+    func hint(_ text: String) -> some View {
+        HStack(spacing: 8) { self; InfoButton(text: text) }
+    }
+}

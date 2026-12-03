@@ -20,8 +20,9 @@ struct ScheduleView: View {
         let request = current.request(timeZone: TimeZone.current.identifier, now: model.now)
         let disables = request.hasPrefix("Disable")
         Page(title: "Schedule") {
-            Text("A 5-hour window starts with the first message after the previous one ended. A scheduled cloud task can send that message at a chosen time, also while this Mac is off. This page works out the times; you paste the request into Claude, which creates the tasks.")
-                .font(.callout).foregroundStyle(Theme.secondary).frame(maxWidth: 620, alignment: .leading)
+            Text("Plans when your 5-hour windows open.").font(.callout).foregroundStyle(Theme.secondary)
+                .hint("A 5-hour window starts with the first message after the previous one ended. A scheduled cloud task can send that message at a chosen time, also while this Mac is off. This page works out the times; you paste the request into Claude, which creates the tasks.")
+                .frame(maxWidth: 620, alignment: .leading)
             card("Days") {
                 ForEach([2, 3, 4, 5, 6, 7, 1], id: \.self) { weekday in
                     row(Self.weekdays[weekday - 1], Binding(get: { schedule.wrappedValue.days[weekday] ?? Schedule.Day() },
@@ -73,16 +74,14 @@ struct ScheduleView: View {
                     copied = true
                 }
                 .buttonStyle(PillButtonStyle(primary: true))
-                Text("Paste it into a new Claude Code session. Do this again after every change here: the app cannot see or change the tasks itself. Each run uses a little of your limit, and may start some minutes late.")
-                    .font(.callout).foregroundStyle(Theme.secondary)
+                .hint("Paste it into a new Claude Code session. Do this again after every change here: the app cannot see or change the tasks itself. Each run uses a little of your limit, and may start some minutes late.")
             }
             card("Open a window now") { OpenWindowForm() }
             card("Task after the next reset") { QueuedTaskForm() }
             card("Check") {
                 Toggle("Notify me when the schedule needs attention", isOn: $notifyMissed)
-                Text(liveLimits ? "A window that did not open (compared 15 minutes after each message), and a one-off day that is over. The app has to be running."
-                     : "A one-off day that is over. To also hear about a window that did not open, switch on live limit percentages in Settings.")
-                    .font(.callout).foregroundStyle(Theme.secondary)
+                    .hint(liveLimits ? "A window that did not open (compared 15 minutes after each message), and a one-off day that is over. The app has to be running."
+                          : "A one-off day that is over. To also hear about a window that did not open, switch on live limit percentages in Settings.")
                 if blocked {
                     Text("Notifications are not allowed. Turn them on for Claude Code Helper in System Settings.")
                         .font(.callout).foregroundStyle(Theme.accentText)
@@ -191,8 +190,7 @@ private struct QueuedTaskForm: View {
             .buttonStyle(PillButtonStyle(primary: true))
             .disabled(prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             .onChange(of: project) { copied = false }
-            Text("Paste it into Claude Code. The task asks for permissions as usual, so it can stop and wait for you.")
-                .font(.callout).foregroundStyle(Theme.secondary)
+            .hint("Paste it into Claude Code. The task asks for permissions as usual, so it can stop and wait for you.")
         } else {
             Text("No window is open, so there is no reset to wait for.").foregroundStyle(Theme.secondary)
         }
