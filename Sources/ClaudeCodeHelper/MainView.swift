@@ -2,8 +2,18 @@ import Core
 import SwiftUI
 
 enum Section: String, CaseIterable, Identifiable {
-    case overview, statistics, report, schedule, projects, sessions, toolbox, plugins, settings
+    case overview, statistics, report, projects, sessions, schedule, toolbox, plugins, settings   // sidebar order, also ⌘1-⌘9
     var id: String { rawValue }
+    /// Sidebar heading above the first page of each group; Settings is pinned at the bottom and has none.
+    var group: String? {
+        switch self {
+        case .overview: "Monitor"
+        case .projects: "Work"
+        case .schedule: "Plan"
+        case .toolbox: "Setup"
+        default: nil
+        }
+    }
     var title: String {
         switch self {
         case .overview: "Overview"
@@ -82,23 +92,13 @@ struct MainView: View {
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Claude Code\nHelper").font(Theme.serif(18)).padding(.horizontal, 12).padding(.bottom, 14)
-            ForEach(Array(Section.allCases.enumerated()), id: \.element) { index, item in
-                Button { section = item } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: item.icon).foregroundStyle(Theme.accentText).frame(width: 20)
-                        Text(item.title).font(.body.weight(section == item ? .semibold : .regular))
-                        if item == .overview, model.menuData.waiting > 0 {
-                            Spacer(minLength: 4)
-                            Text("\(model.menuData.waiting) waiting").font(Theme.mono(11, .semibold)).foregroundStyle(Theme.accentText)
-                                .lineLimit(1).fixedSize()
-                                .padding(.horizontal, 7).padding(.vertical, 2).background(Theme.accent.opacity(0.18), in: Capsule())
-                        }
-                    }
+            // Scrolls on a low window; Settings and the limit stay pinned below.
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(Array(Section.allCases.enumerated()).filter { $0.element != .settings }, id: \.element) { navItem($0.offset, $0.element) }
                 }
-                .buttonStyle(RowButtonStyle(selected: section == item))
-                .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
             }
-            Spacer()
+            navItem(Section.allCases.count - 1, .settings)
             sidebarLimit
         }
         .padding(.horizontal, 10).padding(.top, 52).padding(.bottom, 12)
@@ -108,6 +108,27 @@ struct MainView: View {
 }
 
 extension MainView {
+    @ViewBuilder fileprivate func navItem(_ index: Int, _ item: Section) -> some View {
+        if let group = item.group {
+            Text(group.uppercased()).font(.caption2.weight(.semibold)).foregroundStyle(Theme.secondary)
+                .padding(.horizontal, 12).padding(.top, item == .overview ? 0 : 10).accessibilityAddTraits(.isHeader)
+        }
+        Button { section = item } label: {
+            HStack(spacing: 10) {
+                Image(systemName: item.icon).foregroundStyle(Theme.accentText).frame(width: 20)
+                Text(item.title).font(.body.weight(section == item ? .semibold : .regular))
+                if item == .overview, model.menuData.waiting > 0 {
+                    Spacer(minLength: 4)
+                    Text("\(model.menuData.waiting) waiting").font(Theme.mono(11, .semibold)).foregroundStyle(Theme.accentText)
+                        .lineLimit(1).fixedSize()
+                        .padding(.horizontal, 7).padding(.vertical, 2).background(Theme.accent.opacity(0.18), in: Capsule())
+                }
+            }
+        }
+        .buttonStyle(RowButtonStyle(selected: section == item))
+        .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
+    }
+
     /// The 5-hour limit at a glance; a click goes to the Overview.
     fileprivate var sidebarLimit: some View {
         let window = model.fiveHour
