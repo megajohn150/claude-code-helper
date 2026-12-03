@@ -13,6 +13,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     private nonisolated static let claudeApp = "com.anthropic.claudefordesktop"
     private var leftClaude = Date.distantPast
     private static let lifetime: TimeInterval = 300
+    private nonisolated static let sessionKey = "session"
 
     func start() {
         center?.delegate = self
@@ -68,6 +69,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             if let event = alert.event, claudeSeen >= event { sent.append(alert.id); continue }
             let content = UNMutableNotificationContent()
             (content.title, content.body, content.sound) = (alert.title, alert.body, .default)
+            if let session = alert.session { content.userInfo = [Self.sessionKey: session] }
             let trigger = alert.at.map { UNTimeIntervalNotificationTrigger(timeInterval: max(1, $0.timeIntervalSinceNow), repeats: false) }
             do { try await center.add(UNNotificationRequest(identifier: alert.id, content: content, trigger: trigger)) }
             catch { continue } // not allowed yet: try again next time
@@ -80,5 +82,11 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
                                             willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         [.banner, .sound]
+    }
+
+    /// A click on a session notification opens that session in the Claude app.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        guard let id = response.notification.request.content.userInfo[Self.sessionKey] as? String else { return }
+        await MainActor.run { AppModel.shared.openFromNotification(id) }
     }
 }

@@ -136,6 +136,12 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// The session of a clicked notification: in the Claude app, or on the Sessions page when that is not possible.
+    func openFromNotification(_ id: String) {
+        guard let session = snapshot.sessions.first(where: { $0.id == id }), let tool = Resume.tool() else { return open(session: id) }
+        open(session, with: tool)
+    }
+
     func saveIndex() async { await store.save() }
     func search(_ query: String) async -> [String: String] { await store.search(query) }
 
