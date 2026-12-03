@@ -29,7 +29,6 @@ Rules that apply to every item: English only in the app and the repository; use 
 
 ### Layout and design
 
-- **Dropdown with search (82), S.** `Dropdown` lists everything; the session dropdown on Statistics has hundreds of rows. Add a search field and type-to-select.
 - **Progress while reading the history (83), S.** The first run shows a spinner for about 25 s. Show "Reading 412 of 1,280 files" and the figures that are already known.
 - **One Toolbox page (85), M.** Merge "Skills & Connectors" and "Plugins" into one page with tabs (Plugins, Skills, Connectors).
 - **Report inside Statistics (86), M.** Make the Report a "This week" tab of Statistics, or a printable weekly digest.

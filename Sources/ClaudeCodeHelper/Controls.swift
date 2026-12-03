@@ -1,3 +1,4 @@
+import Core
 import SwiftUI
 
 // The app's own controls. All are built on Button/Toggle/TextField so VoiceOver and the keyboard still work.
@@ -163,6 +164,12 @@ struct Dropdown: View {
     var options: [(String, String)]
     var width: CGFloat = 280
     @State private var open = false
+    @State private var query = ""
+    @FocusState private var searching: Bool
+    private static let searchFrom = 26   // hours and minutes (24 and fewer) need no search; sessions and projects do
+
+    private var searchable: Bool { options.count >= Self.searchFrom }
+    private var shown: [(String, String)] { OptionFilter.matching(options, query: query) }
 
     var body: some View {
         Button { open.toggle() } label: {
@@ -174,16 +181,30 @@ struct Dropdown: View {
         .buttonStyle(PillButtonStyle())
         .accessibilityLabel(label)
         .popover(isPresented: $open, arrowEdge: .bottom) {
-            ScrollView {
-                LazyVStack(spacing: 2) {
-                    if let allTitle { row(nil, allTitle) }
-                    ForEach(options, id: \.0) { row($0.0, $0.1) }
+            VStack(spacing: 0) {
+                if searchable {
+                    TextField("Search", text: $query)
+                        .textFieldStyle(.plain).font(.body).focused($searching)
+                        .onSubmit { if let first = shown.first { (selection, open) = (first.0, false) } }
+                        .padding(.horizontal, 10).padding(.vertical, 6)
+                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 8))
+                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.border))
+                        .padding([.horizontal, .top], 8)
+                        .onAppear { searching = true }
                 }
-                .padding(8)
+                ScrollView {
+                    LazyVStack(spacing: 2) {
+                        if let allTitle, query.isEmpty { row(nil, allTitle) }
+                        ForEach(shown, id: \.0) { row($0.0, $0.1) }
+                        if shown.isEmpty { Text("Nothing matches.").foregroundStyle(Theme.secondary).padding(8) }
+                    }
+                    .padding(8)
+                }
             }
-            .frame(width: width, height: min(CGFloat(options.count + (allTitle == nil ? 0 : 1)) * 38 + 16, 360))
+            .frame(width: width, height: searchable ? 360 : min(CGFloat(options.count + (allTitle == nil ? 0 : 1)) * 38 + 16, 360))
             .foregroundStyle(Theme.text)
             .background(Theme.background)
+            .onDisappear { query = "" }
         }
     }
 

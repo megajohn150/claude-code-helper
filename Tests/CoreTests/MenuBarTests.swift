@@ -53,6 +53,17 @@ final class FormatTests: XCTestCase {
     }
 }
 
+final class OptionFilterTests: XCTestCase {
+    func testMatching() {
+        let options = [("a", "12 Dec · Fix the Login"), ("b", "3 Dec · Zażółć"), ("c", "Statistics tabs")]
+        XCTAssertEqual(OptionFilter.matching(options, query: "").count, 3)
+        XCTAssertEqual(OptionFilter.matching(options, query: "login").map(\.0), ["a"])
+        XCTAssertEqual(OptionFilter.matching(options, query: "dec fix").map(\.0), ["a"], "every word must match")
+        XCTAssertEqual(OptionFilter.matching(options, query: "zazolc").map(\.0), ["b"], "accents are ignored")
+        XCTAssertEqual(OptionFilter.matching(options, query: "nothing").count, 0)
+    }
+}
+
 final class MenuBarIconTests: XCTestCase {
     func testRingIconRoundTrips() throws {
         var config = MenuBarConfig.legacy(percent: true, countdown: false, cost: false)
