@@ -17,6 +17,21 @@ struct StatisticsView: View {
 
     private var one: Bool { scope == .session }
 
+    /// Hovering a chart rebuilds the body; the numbers only change with new data, another scope or the clock tick of a refresh.
+    private final class Cache {
+        private var key: [String?] = []
+        private var value: Statistics?
+        func statistics(_ snapshot: Snapshot, session: String?, project: String?, since: Date?, now: Date) -> Statistics {
+            let wanted = [session, project, since.map { "\($0.timeIntervalSince1970)" }, "\(now.timeIntervalSince1970)",
+                          "\(snapshot.timeline.count)", "\(snapshot.sessions.count)", "\(snapshot.totalCost)"]
+            if let value, key == wanted { return value }
+            let fresh = snapshot.statistics(session: session, project: project, since: since, now: now)
+            (key, value) = (wanted, fresh)
+            return fresh
+        }
+    }
+    @State private var cache = Cache()
+
     private var current: Session? {
         let sessions = model.snapshot.sessions
         return sessions.first { $0.id == picked } ?? sessions.first { $0.state(now: model.now) == .working } ?? sessions.first
@@ -40,7 +55,7 @@ struct StatisticsView: View {
         let session = one ? current : nil
         let folder = scope == .project ? project?.id : nil
         let narrowed = session != nil || folder != nil || since != nil
-        let s = model.snapshot.statistics(session: session?.id, project: folder, since: since, now: model.now)
+        let s = cache.statistics(model.snapshot, session: session?.id, project: folder, since: since, now: model.now)
         let tabs = (narrowed ? [] : ["This week"]) + ["Cost", "Context"] + (session == nil ? ["Activity"] : []) + ["Tools", "Files"]
         Page(title: "Statistics") {
             Segments(label: "Scope", selection: $scope, options: [(.all, "All"), (.project, "One project"), (.session, "One session")]).frame(maxWidth: 420)
