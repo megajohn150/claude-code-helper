@@ -87,16 +87,42 @@ struct MainView: View {
                     HStack(spacing: 10) {
                         Image(systemName: item.icon).foregroundStyle(Theme.accentText).frame(width: 20)
                         Text(item.title).font(.body.weight(section == item ? .semibold : .regular))
+                        if item == .overview, model.menuData.waiting > 0 {
+                            Spacer(minLength: 4)
+                            Text("\(model.menuData.waiting) waiting").font(Theme.mono(11, .semibold)).foregroundStyle(Theme.accentText)
+                                .padding(.horizontal, 7).padding(.vertical, 2).background(Theme.accent.opacity(0.18), in: Capsule())
+                        }
                     }
                 }
                 .buttonStyle(RowButtonStyle(selected: section == item))
                 .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
             }
             Spacer()
+            sidebarLimit
         }
         .padding(.horizontal, 10).padding(.top, 52).padding(.bottom, 12)
         .frame(width: 216)
         .background(Theme.sidebar)
+    }
+}
+
+extension MainView {
+    /// The 5-hour limit at a glance; a click goes to the Overview.
+    fileprivate var sidebarLimit: some View {
+        let window = model.fiveHour
+        return Button { section = .overview } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("5-hour window").font(.caption).foregroundStyle(Theme.secondary)
+                if let percent = window.percent { Text("\(Int(percent))%").font(Theme.mono(15, .semibold)); Bar(fraction: percent / 100) }
+                if let resets = window.resets {
+                    Text("resets in \(Format.duration(resets.timeIntervalSince(model.now)))").font(Theme.mono(11)).foregroundStyle(Theme.secondary)
+                } else if window.percent == nil {
+                    Text("no active window").font(Theme.mono(11)).foregroundStyle(Theme.secondary)
+                }
+            }
+        }
+        .buttonStyle(RowButtonStyle(selected: false))
+        .accessibilityLabel("5-hour limit, open the Overview")
     }
 }
 
