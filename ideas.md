@@ -29,7 +29,6 @@ Rules that apply to every item: English only in the app and the repository; use 
 
 ### Layout and design
 
-- **Statistics in tabs (78), M.** The page is one long scroll of eleven cards. Pinned tabs or anchors (Cost, Models, Context, Activity, Tools, Files), and a scope of All, Project, Session or a date range (today only All or one session).
 - **Number formatting (80), S.** `Format.money` gives `$12345.67`. Use thousands separators (`$12,345.67`), a short form on cards (`$12.3k`) and on chart axes (`$1k`).
 - **Less grey text (81), S.** Settings and Schedule are walls of explanation. Move most of it behind small "?" popovers in the app's own style.
 - **Dropdown with search (82), S.** `Dropdown` lists everything; the session dropdown on Statistics has hundreds of rows. Add a search field and type-to-select.

@@ -59,11 +59,14 @@ extension Tokens {
 }
 
 extension Snapshot {
-    /// `session` nil means everything.
+    /// `session` or `project` (a folder path) narrow the numbers to one, `since` to the replies from then on (sessions
+    /// that ended before it are left out; their tool and file numbers cover the whole session); all nil means everything.
     /// shortcut: computed on every redraw; cache per snapshot if the page ever feels slow.
-    public func statistics(session: String? = nil, now: Date = Date(), calendar: Calendar = .current) -> Statistics {
+    public func statistics(session: String? = nil, project: String? = nil, since: Date? = nil, now: Date = Date(), calendar: Calendar = .current) -> Statistics {
         var s = Statistics()
-        let scope = sessions.filter { session == nil || $0.id == session }
+        let scope = sessions.filter { (session == nil || $0.id == session) && (project == nil || $0.project == project) && (since == nil || $0.end >= since!) }
+        let narrowed = session != nil || project != nil || since != nil
+        let inScope = Set(scope.map(\.id))
         s.sessions = scope.count
         s.projects = Set(scope.map(\.project)).count
 
@@ -80,7 +83,7 @@ extension Snapshot {
         // Calendar calls are slow, so ask once per quarter hour (every time zone's hours start on one).
         var clock: [Int: (day: Date, weekday: Int, hour: Int)] = [:]
         for entry in timeline {
-            let mine = session == nil || entry.session == session
+            let mine = (!narrowed || inScope.contains(entry.session)) && (since == nil || entry.date >= since!)
             if windows.isEmpty || entry.date >= windows[windows.count - 1].start + Limits.session {
                 windows.append(Statistics.Window(start: entry.date))
             }

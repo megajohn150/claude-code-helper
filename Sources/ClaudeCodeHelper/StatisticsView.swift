@@ -3,21 +3,49 @@ import Core
 import SwiftUI
 
 struct StatisticsView: View {
+    enum Scope: String { case all, project, session }
+    enum Range: String { case all, week, month30, thisMonth }
     @EnvironmentObject var model: AppModel
-    @State private var one = false
+    @State private var scope = Scope.all
+    @State private var range = Range.all
     @State private var picked: String? // nil: follow the session working now
+    @State private var pickedProject: String? // nil: the project worked in most recently
     @State private var usageTab = "Plugins"
+    @AppStorage("statisticsTab") private var tab = "Cost"
+
+    private var one: Bool { scope == .session }
 
     private var current: Session? {
         let sessions = model.snapshot.sessions
         return sessions.first { $0.id == picked } ?? sessions.first { $0.state(now: model.now) == .working } ?? sessions.first
     }
 
+    private var project: Project? {
+        let projects = model.snapshot.projects
+        return projects.first { $0.id == pickedProject } ?? projects.max { $0.last < $1.last }
+    }
+
+    private var since: Date? {
+        switch range {
+        case .all: nil
+        case .week: model.now - 7 * 86400
+        case .month30: model.now - 30 * 86400
+        case .thisMonth: Calendar.current.dateInterval(of: .month, for: model.now)?.start
+        }
+    }
+
     var body: some View {
         let session = one ? current : nil
-        let s = model.snapshot.statistics(session: session?.id, now: model.now)
+        let folder = scope == .project ? project?.id : nil
+        let narrowed = session != nil || folder != nil || since != nil
+        let s = model.snapshot.statistics(session: session?.id, project: folder, since: since, now: model.now)
+        let tabs = ["Cost", "Context"] + (session == nil ? ["Activity"] : []) + ["Tools", "Files"]
         Page(title: "Statistics") {
-            Segments(label: "Scope", selection: $one, options: [(false, "All"), (true, "One session")]).frame(maxWidth: 320)
+            Segments(label: "Scope", selection: $scope, options: [(.all, "All"), (.project, "One project"), (.session, "One session")]).frame(maxWidth: 420)
+            if scope == .project {
+                Dropdown(label: "Project", selection: $pickedProject, allTitle: "Current: the one worked in most recently",
+                         options: model.snapshot.projects.sorted { $0.last > $1.last }.map { ($0.id, $0.name) }, width: 420)
+            }
             if one {
                 Dropdown(label: "Session", selection: $picked, allTitle: "Current: the one working now, or the latest",
                          options: model.snapshot.sessions.map { ($0.id, "\(Format.date($0.end)) · \($0.title)") }, width: 420)
@@ -25,20 +53,30 @@ struct StatisticsView: View {
                     Text("\(session.title) · \((session.project as NSString).lastPathComponent)").font(Theme.serif(15)).lineLimit(2)
                 }
             }
+            if !one {
+                Segments(label: "Period", selection: $range,
+                         options: [(.all, "All time"), (.week, "Last 7 days"), (.month30, "Last 30 days"), (.thisMonth, "This month")]).frame(maxWidth: 520)
+            }
             if model.snapshot.sessions.isEmpty {
                 Text("No history found yet.").foregroundStyle(Theme.secondary)
             } else {
-                note("Only this Mac's logs, at API prices. Models without a known price are left out.")
+                note("Only this Mac's logs, at API prices. Models without a known price are left out."
+                     + (since != nil ? " With a period chosen, tools and files cover the whole of every session that was active in it." : ""))
                 totals(s)
-                models(s)
-                messages(s)
-                trends(s, session != nil)
-                windows(s, session != nil)
-                opus(s)
-                context(s, session)
-                if session == nil { activity(s) }
-                usage(s)
-                files(s, session != nil)
+                Segments(label: "Section", selection: Binding(get: { tabs.contains(tab) ? tab : "Cost" }, set: { tab = $0 }),
+                         options: tabs.map { ($0, $0) })
+                switch tabs.contains(tab) ? tab : "Cost" {
+                case "Context": context(s, session)
+                case "Activity": activity(s)
+                case "Tools": usage(s)
+                case "Files": files(s, session != nil)
+                default:
+                    models(s)
+                    messages(s)
+                    if since == nil { trends(s, narrowed) }
+                    windows(s, narrowed)
+                    opus(s)
+                }
             }
         }
     }

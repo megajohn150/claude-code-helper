@@ -780,5 +780,16 @@ final class StatisticsTests: XCTestCase {
         XCTAssertEqual(usage["Plugins"]?.used.map(\.count), [3])
         XCTAssertEqual(usage["Connectors"]?.used.map(\.name), ["plugin_d_srv"])
         XCTAssertEqual(usage["Tools"]?.used.first?.count, 2)
+
+        let folder = snapshot.sessions.first { $0.id == "s" }!.project
+        let project = snapshot.statistics(project: folder, now: now)
+        XCTAssertEqual(project.cost, snapshot.sessions.filter { $0.project == folder }.reduce(0) { $0 + $1.cost }, accuracy: 1e-9)
+        XCTAssertEqual(project.projects, 1)
+        XCTAssertEqual(snapshot.statistics(project: "/nowhere", now: now).cost, 0)
+        let late = TranscriptParser.date("2026-11-02T11:30:00Z")!
+        let recent = snapshot.statistics(since: late, now: now)
+        XCTAssertEqual(recent.cost, snapshot.timeline.filter { $0.date >= late }.reduce(0) { $0 + $1.cost }, accuracy: 1e-9)
+        XCTAssertLessThan(recent.cost, all.cost)
+        XCTAssertEqual(snapshot.statistics(since: now + 1, now: now).cost, 0)
     }
 }
