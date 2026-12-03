@@ -39,12 +39,12 @@ public struct MenuBarConfig: Codable, Equatable, Sendable {
     /// Room taken: short, as the figure alone, or with words around it.
     public enum Detail: String, Codable, CaseIterable, Sendable { case short, normal, full }
     public enum Icon: String, Codable, CaseIterable, Sendable {
-        case none, gauge, bolt, claude   // claude is drawn by the app, so it has no symbol
+        case none, gauge, bolt, claude, ring   // claude and ring are drawn by the app, so they have no symbol
         public var symbol: String? {
             switch self {
             case .gauge: "gauge.with.needle"
             case .bolt: "bolt.fill"
-            case .none, .claude: nil
+            case .none, .claude, .ring: nil
             }
         }
         // "sparkle" was an icon of an earlier build; it became .claude, and an unknown name must not drop the whole saved bar.
@@ -108,6 +108,9 @@ public struct MenuBarConfig: Codable, Equatable, Sendable {
 }
 
 /// The figures a title is made from.
+/// The 5-hour use drawn as a ring turns red from here.
+public let ringRedPercent = 85.0
+
 public struct MenuBarData: Sendable {
     public var fiveHour, week: LimitWindow
     public var today, month, window, weekCost: Double

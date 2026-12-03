@@ -29,7 +29,6 @@ Rules that apply to every item: English only in the app and the repository; use 
 
 ### Menu bar and floating window
 
-- **Ring icon (70, and solo 3), S.** A menu bar icon option that draws the 5-hour use as a ring, red from 85%. Keep separate clickable items for each figure: the author chose those on purpose over one combined item.
 - **Quick actions in the cards (71), S.** In the menu bar cards: open the latest or waiting session in the Claude app, copy its handoff note, switch keep awake.
 - **Configurable floating window (73), M.** Choose its figures (reuse `MenuBarConfig` and the menu bar editor), opacity, click-through, and hide it while the Claude app is in front or full screen.
 

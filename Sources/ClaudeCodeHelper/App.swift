@@ -21,19 +21,25 @@ struct MenuBarContent: View {
     var config: MenuBarConfig
     var title: String
 
-    static func render(_ content: some View) -> NSImage? {
+    static func render(_ content: some View, template: Bool = true) -> NSImage? {
         let renderer = ImageRenderer(content: content)
         renderer.scale = NSScreen.main?.backingScaleFactor ?? 2
         guard let image = renderer.nsImage else { return nil }
         // Points, not pixels: the item would otherwise scale the picture down.
         if let rep = image.representations.first { image.size = NSSize(width: CGFloat(rep.pixelsWide) / renderer.scale, height: CGFloat(rep.pixelsHigh) / renderer.scale) }
-        image.isTemplate = true
+        image.isTemplate = template   // a template cannot be red
         return image
     }
 
     /// The chosen icon: a symbol, or Claude's own mark. Without the Claude app there is no mark to read, so the gauge stands in.
-    @ViewBuilder static func iconView(_ icon: MenuBarConfig.Icon) -> some View {
+    @ViewBuilder static func iconView(_ icon: MenuBarConfig.Icon, percent: Double? = nil) -> some View {
         if let symbol = icon.symbol { Image(systemName: symbol) }
+        else if icon == .ring {
+            ZStack {
+                Circle().stroke(lineWidth: 2.5).opacity(0.3)
+                Circle().trim(from: 0, to: min(1, max(0, (percent ?? 0) / 100))).stroke(style: StrokeStyle(lineWidth: 2.5, lineCap: .round)).rotationEffect(.degrees(-90))
+            }.frame(width: 15, height: 15).padding(2)
+        }
         else if icon == .claude {
             if let mark = ClaudeMark.image { Image(nsImage: mark).renderingMode(.template).resizable().frame(width: 19, height: 19) }
             else { Image(systemName: "gauge.with.needle") }
@@ -43,7 +49,7 @@ struct MenuBarContent: View {
     var body: some View {
         let empty = config.icon == .none && title.isEmpty
         let content = HStack(spacing: 5) {
-            Self.iconView(empty ? .gauge : config.icon)
+            Self.iconView(empty ? .gauge : config.icon, percent: AppModel.shared.fiveHour.percent)
             if !title.isEmpty { Text(title) }
         }
         .font(.system(size: 13)).foregroundStyle(.black).fixedSize()

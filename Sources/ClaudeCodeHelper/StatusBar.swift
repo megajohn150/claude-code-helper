@@ -59,17 +59,19 @@ final class StatusBar: NSObject, NSPopoverDelegate {
         let config = model.menuBar
         for (index, entry) in list.enumerated() {
             let last = index == list.count - 1
+            let percent = model.fiveHour.percent
+            let red = config.icon == .ring && (percent ?? 0) >= ringRedPercent   // only the icon pill is not a template then
             let content = HStack(spacing: 3.6) {
                 switch entry.pill {
-                case .icon: MenuBarContent.iconView(config.icon == .none ? .gauge : config.icon)
+                case .icon: MenuBarContent.iconView(config.icon == .none ? .gauge : config.icon, percent: percent)
                 case .figure: Text(entry.text ?? "")
                 }
                 if !last, let mark = config.separator.mark { Text(mark).padding(.trailing, 2.5) }
             }
-            .font(.system(size: 13)).foregroundStyle(.black).fixedSize()
+            .font(.system(size: 13)).foregroundStyle(red && entry.pill == .icon ? Color.red : .black).fixedSize()
             .padding(.leading, CGFloat(index == 0 ? config.left : 0)).padding(.trailing, CGFloat(last ? config.right : 0))
             guard let button = items[index].item.button else { continue }
-            button.image = MenuBarContent.render(content)
+            button.image = MenuBarContent.render(content, template: !(red && entry.pill == .icon))
             button.setAccessibilityLabel(entry.text ?? "Claude Code Helper")
         }
     }

@@ -33,6 +33,13 @@ final class MenuBarTests: XCTestCase {
 }
 
 final class MenuBarIconTests: XCTestCase {
+    func testRingIconRoundTrips() throws {
+        var config = MenuBarConfig.legacy(percent: true, countdown: false, cost: false)
+        config.icon = .ring
+        XCTAssertEqual(try JSONDecoder().decode(MenuBarConfig.self, from: JSONEncoder().encode(config)).icon, .ring)
+        XCTAssertNil(MenuBarConfig.Icon.ring.symbol)
+    }
+
     func testOldIconNameStillLoads() throws {
         var config = MenuBarConfig.legacy(percent: true, countdown: false, cost: false)
         config.icon = .bolt
