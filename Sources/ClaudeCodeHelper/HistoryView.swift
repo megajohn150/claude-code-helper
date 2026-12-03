@@ -55,7 +55,7 @@ struct HistoryCard: View {
         .chartYAxis {
             AxisMarks { value in
                 AxisGridLine().foregroundStyle(Theme.border)
-                AxisValueLabel { Text("$\(value.as(Int.self) ?? 0)").foregroundStyle(Theme.secondary).font(Theme.mono(10)) }
+                AxisValueLabel { Text(Format.compactMoney(Double(value.as(Int.self) ?? 0))).foregroundStyle(Theme.secondary).font(Theme.mono(10)) }
             }
         }
         .chartOverlay { proxy in

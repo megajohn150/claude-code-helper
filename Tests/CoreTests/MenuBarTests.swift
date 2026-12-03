@@ -32,6 +32,27 @@ final class MenuBarTests: XCTestCase {
     }
 }
 
+final class FormatTests: XCTestCase {
+    func testMoney() {
+        XCTAssertEqual(Format.money(0), "$0.00")
+        XCTAssertEqual(Format.money(0.004), "<$0.01")
+        XCTAssertEqual(Format.money(1836.714), "$1,836.71")
+        XCTAssertEqual(Format.money(1_234_567.5), "$1,234,567.50")
+    }
+
+    func testCompactMoney() {
+        XCTAssertEqual(Format.compactMoney(0), "$0")
+        XCTAssertEqual(Format.compactMoney(100), "$100")
+        XCTAssertEqual(Format.compactMoney(999.4), "$999.40")
+        XCTAssertEqual(Format.compactMoney(1000), "$1k")
+        XCTAssertEqual(Format.compactMoney(1836), "$1.8k")
+        XCTAssertEqual(Format.compactMoney(12_345), "$12.3k")
+        XCTAssertEqual(Format.compactMoney(1_234_567), "$1.2M")
+        XCTAssertEqual(Format.shortMoney(21.03), "$21")
+        XCTAssertEqual(Format.shortMoney(1836), "$1.8k")
+    }
+}
+
 final class MenuBarIconTests: XCTestCase {
     func testRingIconRoundTrips() throws {
         var config = MenuBarConfig.legacy(percent: true, countdown: false, cost: false)

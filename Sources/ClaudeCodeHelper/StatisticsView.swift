@@ -228,7 +228,7 @@ struct StatisticsView: View {
             }
             .chartXScale(domain: -1...24)
             .chartXAxis { axis { "\($0)" } }
-            .chartYAxis { axis { "$\($0)" } }
+            .chartYAxis { axis { Format.compactMoney(Double($0)) } }
             .frame(height: 140)
         }
         card("Hour by weekday, by cost") {

@@ -289,7 +289,7 @@ struct OverviewView: View {
     private func stat(_ title: String, _ value: Double, note: String? = nil) -> some View {
         Card {
             Text(title).font(Theme.serif(13))
-            Text(Format.money(value)).font(Theme.mono(17, .semibold)).minimumScaleFactor(0.6).lineLimit(1)
+            Text(value >= 10_000 ? Format.compactMoney(value) : Format.money(value)).font(Theme.mono(17, .semibold)).minimumScaleFactor(0.6).lineLimit(1)
             if let note { Text(note).font(.caption).foregroundStyle(Theme.secondary).lineLimit(1) }
         }
     }

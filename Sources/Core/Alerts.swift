@@ -42,7 +42,7 @@ public enum Alerts {
             }
             if switches.session && session.cost >= switches.sessionCost {
                 alerts.append(Alert(id: "cost-\(Int(switches.sessionCost))-\(session.id)", title: "Expensive session",
-                                    body: "\(session.title): \(String(format: "$%.2f", session.cost)) at API prices. A fresh session is cheaper.", session: session.id))
+                                    body: "\(session.title): \(Format.money(session.cost)) at API prices. A fresh session is cheaper.", session: session.id))
             }
             if switches.session && session.context >= switches.sessionContext {
                 alerts.append(Alert(id: "context-\(switches.sessionContext)-\(session.id)", title: "Long session",
