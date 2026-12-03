@@ -1,3 +1,4 @@
+import Core
 import SwiftUI
 
 enum Theme {
@@ -17,6 +18,16 @@ enum Theme {
     static let accent = Color(.sRGB, red: 0xd9 / 255, green: 0x77 / 255, blue: 0x57 / 255)
     /// Darker orange for small text on the light background, to keep it readable.
     static let accentText = dynamic(0xa34a2e, 0xd97757)
+    /// One colour per model family, on every chart and list.
+    static func model(_ family: String) -> Color {
+        switch family {
+        case "opus": accentText
+        case "sonnet": dynamic(0x2f7480, 0x6fb3c0)
+        case "haiku": dynamic(0x9a7b1c, 0xe0b94f)
+        default: secondary
+        }
+    }
+    static func modelColor(forModel id: String) -> Color { model(Pricing.family(id)) }
     static let danger = dynamic(0xb3261e, 0xf2867e)
 
     static func serif(_ size: CGFloat) -> Font { .system(size: size, weight: .semibold, design: .serif) }
@@ -34,14 +45,21 @@ struct Card<Content: View>: View {
     }
 }
 
+/// Coloured dot that marks a model family.
+struct ModelDot: View {
+    var family: String
+    var body: some View { Circle().fill(Theme.model(family)).frame(width: 8, height: 8).accessibilityHidden(true) }
+}
+
 struct Bar: View {
     var fraction: Double
+    var color: Color?
     var warns = true   // false for cost shares, where "nearly full" is not a warning
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
                 Capsule().fill(Theme.border)
-                Capsule().fill(warns && fraction >= 0.85 ? Theme.danger : Theme.accent)
+                Capsule().fill(color ?? (warns && fraction >= 0.85 ? Theme.danger : Theme.accent))
                     .frame(width: geo.size.width * min(max(fraction, 0), 1))
             }
         }

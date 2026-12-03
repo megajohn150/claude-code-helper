@@ -29,7 +29,6 @@ Rules that apply to every item: English only in the app and the repository; use 
 
 ### Layout and design
 
-- **Colours per model (90), S.** A fixed colour for each model family on every chart and bar, so cost can be split by model at a glance (for example History bars stacked by model).
 - **Appearance setting (93), S.** System, Light or Dark, density and text size. Colours stay in `Theme`.
 - **Button hierarchy (94), S.** Destructive actions ("Forget the token", "Remove", undo) in the danger colour, clearer disabled states.
 - **About window (95), S.** Version, licence, link to the repository.

@@ -43,6 +43,11 @@ public enum Pricing {
         return tokenCost * (fast ? p.fast : 1) + Double(t.webSearches) * 0.01
     }
 
+    /// "claude-opus-5-5" -> "opus"; anything that is not Opus, Sonnet or Haiku -> "other".
+    public static func family(_ model: String) -> String {
+        ["opus", "sonnet", "haiku"].first { model.contains($0) } ?? "other"
+    }
+
     /// "claude-opus-5-5" -> "Opus 5.5"
     public static func displayName(_ model: String) -> String {
         var parts = model.split(separator: "-").map(String.init)

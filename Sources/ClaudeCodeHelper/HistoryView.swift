@@ -27,6 +27,7 @@ struct HistoryCard: View {
                 Segments(label: "Period", selection: $unit, options: [(.day, "Days"), (.week, "Weeks"), (.month, "Months")]).frame(width: 220)
             }
             chart
+            legend
             if let selected { detail(selected) }
         }
         .task(id: key) {
@@ -40,14 +41,19 @@ struct HistoryCard: View {
     }
 
     private var chart: some View {
-        Chart(periods) { period in
-            BarMark(x: .value("Period", period.start, unit: unit.component), y: .value("USD", period.cost))
-                .foregroundStyle(period.start == selected?.start ? Theme.accentText : Theme.accent.opacity(0.7))
-            if let hovered, hovered.start == period.start {
-                RuleMark(x: .value("Period", period.start, unit: unit.component)).lineStyle(StrokeStyle(lineWidth: 0))
-                    .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
-                        ChartTag(text: "\(short(period)) · \(Format.money(period.cost))")
-                    }
+        Chart {
+            ForEach(periods) { period in
+                ForEach(Self.families.filter { period.families[$0] != nil }, id: \.self) { family in
+                    BarMark(x: .value("Period", period.start, unit: unit.component), y: .value("USD", period.families[family] ?? 0))
+                        .foregroundStyle(Theme.model(family))
+                        .opacity(period.start == selected?.start ? 1 : 0.6)
+                }
+                if let hovered, hovered.start == period.start {
+                    RuleMark(x: .value("Period", period.start, unit: unit.component)).lineStyle(StrokeStyle(lineWidth: 0))
+                        .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                            ChartTag(text: "\(short(period)) · \(Format.money(period.cost))" + split(period))
+                        }
+                }
             }
         }
         .chartScrollableAxes(.horizontal)
@@ -72,6 +78,22 @@ struct HistoryCard: View {
         .frame(height: 180)
         .environment(\.locale, Format.locale)
         .accessibilityLabel("Cost history")
+    }
+
+    private static let families = ["opus", "sonnet", "haiku", "other"]
+
+    private func split(_ period: Period) -> String {
+        let parts = Self.families.compactMap { family in period.families[family].map { "\(family.capitalized) \(Format.money($0))" } }
+        return parts.count > 1 ? "\n" + parts.joined(separator: " · ") : ""
+    }
+
+    private var legend: some View {
+        HStack(spacing: 14) {
+            ForEach(Self.families.filter { family in periods.contains { $0.families[family] != nil } }, id: \.self) { family in
+                HStack(spacing: 5) { ModelDot(family: family); Text(family.capitalized) }
+            }
+        }
+        .font(.caption).foregroundStyle(Theme.secondary)
     }
 
     private func short(_ period: Period) -> String {

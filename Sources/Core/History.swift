@@ -11,6 +11,7 @@ public struct Period: Identifiable, Sendable, Equatable {
     public var end: Date
     public var cost: Double
     public var sessions: [Share]   // most expensive first
+    public var families: [String: Double] = [:]   // cost by model family (Pricing.family)
     public var id: Date { start }
 }
 
@@ -24,13 +25,15 @@ extension Snapshot {
         while interval.start <= now {
             var sums: [String: Double] = [:]
             var total = 0.0
+            var families: [String: Double] = [:]
             while index < timeline.count, timeline[index].date < interval.end {
                 sums[timeline[index].session, default: 0] += timeline[index].cost
                 total += timeline[index].cost
+                families[Pricing.family(timeline[index].model), default: 0] += timeline[index].cost
                 index += 1
             }
             result.append(Period(start: interval.start, end: interval.end, cost: total,
-                                 sessions: sums.map { Period.Share(session: $0.key, cost: $0.value) }.sorted { $0.cost > $1.cost }))
+                                 sessions: sums.map { Period.Share(session: $0.key, cost: $0.value) }.sorted { $0.cost > $1.cost }, families: families))
             guard let next = calendar.dateInterval(of: unit.component, for: interval.end) else { break }
             interval = next
         }

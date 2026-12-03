@@ -25,4 +25,16 @@ final class HistoryTests: XCTestCase {
         XCTAssertEqual(snapshot.cost(from: at("2026-10-31"), to: at("2026-12-02")), 5, "end excluded")
         XCTAssertEqual(Snapshot().periods(.day, now: Date()), [])
     }
+
+    func testFamiliesSplitAPeriodByModel() {
+        func at(_ day: String) -> Date { ISO8601DateFormatter().date(from: day + "T12:00:00Z")! }
+        func entry(_ cost: Double, _ model: String) -> Entry {
+            Entry(date: at("2026-12-02"), cost: cost, model: model, onSonnet: 0, session: "a", tokens: Tokens(), sidechain: false, advisor: false)
+        }
+        var snapshot = Snapshot()
+        snapshot.timeline = [entry(3, "claude-opus-5-5"), entry(1, "claude-opus-4-1"), entry(2, "claude-haiku-5-5"), entry(1, "mystery")]
+        let day = snapshot.periods(.day, now: at("2026-12-02")).last!
+        XCTAssertEqual(day.families, ["opus": 4, "haiku": 2, "other": 1])
+        XCTAssertEqual(Pricing.family("claude-sonnet-5-5"), "sonnet")
+    }
 }

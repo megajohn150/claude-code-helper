@@ -108,8 +108,8 @@ struct StatisticsView: View {
     private func models(_ s: Statistics) -> some View {
         card("Cost and tokens by model") {
             ForEach(s.models, id: \.model) { entry in
-                line(Pricing.displayName(entry.model), Format.money(entry.cost))
-                share(entry.cost, s.cost)
+                HStack(spacing: 6) { ModelDot(family: Pricing.family(entry.model)); line(Pricing.displayName(entry.model), Format.money(entry.cost)) }
+                Bar(fraction: s.cost > 0 ? entry.cost / s.cost : 0, color: Theme.modelColor(forModel: entry.model), warns: false).accessibilityHidden(true)
                 detail(tokens(entry.tokens))
             }
             if s.models.count > 1 {
