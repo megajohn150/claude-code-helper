@@ -29,7 +29,6 @@ Rules that apply to every item: English only in the app and the repository; use 
 
 ### Menu bar and floating window
 
-- **Quick actions in the cards (71), S.** In the menu bar cards: open the latest or waiting session in the Claude app, copy its handoff note, switch keep awake.
 - **Configurable floating window (73), M.** Choose its figures (reuse `MenuBarConfig` and the menu bar editor), opacity, click-through, and hide it while the Claude app is in front or full screen.
 
 ### Layout and design

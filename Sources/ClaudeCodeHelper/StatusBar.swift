@@ -212,6 +212,7 @@ struct PillDetail: View {
                 if let message = session.messages.last { line("Last message", Format.money(message.cost)) }
                 if let expires = session.cacheExpires, expires > model.now { line("Prompt cache left", Format.duration(expires.timeIntervalSince(model.now))) }
             }
+            QuickActions(session: session)
         } else {
             Text("No session yet.").foregroundStyle(Theme.secondary)
         }
@@ -236,6 +237,38 @@ struct PillDetail: View {
                     Text("\(Format.money(session.cost)) · context \(Format.tokens(session.context))")
                         .font(Theme.mono(12)).foregroundStyle(Theme.accentText)
                 }
+            }
+            if let target = live.first(where: { $0.state(now: model.now) == .waiting }) ?? live.first { QuickActions(session: target, awake: true) }
+        }
+    }
+}
+
+/// Buttons under a menu bar card: the session in the Claude app, its handoff note, and keep awake.
+struct QuickActions: View {
+    @EnvironmentObject var model: AppModel
+    @AppStorage(Keys.keepAwake) private var keepAwake = false
+    @State private var copied = false
+    var session: Session
+    var awake = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                if let tool = Resume.tool() {
+                    Button(model.opening.contains(session.id) ? "Opening…" : "Open in the Claude app") { model.open(session, with: tool) }
+                        .buttonStyle(PillButtonStyle()).disabled(model.opening.contains(session.id))
+                }
+                Button(copied ? "Copied" : "Copy handoff note") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(session.handoff, forType: .string)
+                    copied = true
+                }
+                .buttonStyle(PillButtonStyle())
+            }
+            if let error = model.openErrors[session.id] { Text(error).font(.callout).foregroundStyle(Theme.danger) }
+            if awake {
+                Toggle("Keep the Mac awake while Claude Code is working", isOn: $keepAwake).toggleStyle(SwitchStyle())
+                    .onChange(of: keepAwake) { Task { await model.refresh() } }
             }
         }
     }
