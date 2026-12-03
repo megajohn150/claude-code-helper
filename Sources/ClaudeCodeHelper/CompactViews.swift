@@ -54,7 +54,7 @@ struct MenuPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Claude Code Helper").font(Theme.serif(15))
+            Text("Claude Code Helper").font(Theme.cardTitle)
             Summary()
             if let session = model.latestSession {
                 Text("\(session.title) · \(Format.money(session.cost))").font(Theme.caption).foregroundStyle(Theme.secondary).lineLimit(2)
@@ -84,7 +84,7 @@ struct FloatingView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack {
-                Text("Claude Code").font(Theme.serif(13))
+                Text("Claude Code").font(Theme.subtitle)
                 Spacer()
                 Button { floating = false } label: {
                     Image(systemName: "xmark").font(Theme.caption2.weight(.bold)).foregroundStyle(Theme.secondary)

@@ -22,7 +22,7 @@ struct HistoryCard: View {
     var body: some View {
         Card {
             HStack {
-                Text("History, API prices").font(Theme.serif(15)).accessibilityAddTraits(.isHeader)
+                Text("History, API prices").font(Theme.cardTitle).accessibilityAddTraits(.isHeader)
                 Spacer()
                 Segments(label: "Period", selection: $unit, options: [(.day, "Days"), (.week, "Weeks"), (.month, "Months")]).frame(width: 220)
             }
@@ -127,7 +127,7 @@ struct HistoryCard: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 arrow("chevron.left", "Earlier", enabled: index > 0) { move(-1) }
-                Text(title(period)).font(Theme.serif(14))
+                Text(title(period)).font(Theme.cardTitle)
                 arrow("chevron.right", "Later", enabled: index < periods.count - 1) { move(1) }
                 Spacer()
                 Text(Format.money(period.cost)).font(Theme.mono(20, .semibold))

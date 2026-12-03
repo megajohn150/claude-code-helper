@@ -10,7 +10,7 @@ struct ReportPanel: View {
         let records = model.snapshot.records()
         VStack(alignment: .leading, spacing: 12) {
             Card {
-                Text("Last 7 days, API prices").font(Theme.serif(15))
+                Text("Last 7 days, API prices").font(Theme.cardTitle)
                 Text(Format.money(report.cost)).font(Theme.mono(32, .semibold))
                 Text("\("previous 7 days") \(Format.money(report.previous))").font(Theme.callout).foregroundStyle(Theme.secondary)
                 ForEach(report.byModel, id: \.model) { entry in
@@ -20,7 +20,7 @@ struct ReportPanel: View {
             }
             if report.cost - report.onSonnet >= 0.01 {
                 Card {
-                    Text("Model choice").font(Theme.serif(15))
+                    Text("Model choice").font(Theme.cardTitle)
                     Text("The same tokens on Sonnet would have cost \(Format.money(report.onSonnet)), \(Format.money(report.cost - report.onSonnet)) less.")
                     Text("An upper bound on the saving: Sonnet may need more turns, or not manage the hardest work. Try it for routine tasks.")
                         .font(Theme.callout).foregroundStyle(Theme.secondary)
@@ -28,12 +28,12 @@ struct ReportPanel: View {
             }
             if !report.sessions.isEmpty {
                 Card {
-                    Text("Most expensive sessions this week").font(Theme.serif(15))
+                    Text("Most expensive sessions this week").font(Theme.cardTitle)
                     ForEach(report.sessions, id: \.session.id) { line($0.session.title, $0.cost) }
                 }
             }
             Card {
-                Text("Records, all time").font(Theme.serif(15))
+                Text("Records, all time").font(Theme.cardTitle)
                 if let day = records.day {
                     line("Busiest day, \(day.day.formatted(.dateTime.day().month(.abbreviated).locale(Format.locale)))", day.cost)
                 }

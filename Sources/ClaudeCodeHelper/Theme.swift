@@ -37,6 +37,9 @@ enum Theme {
 
     static func serif(_ size: CGFloat) -> Font { .system(size: size * scale, weight: .semibold, design: .serif) }
     static func mono(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font { .system(size: size * scale, weight: weight, design: .monospaced) }
+    /// Card and section titles (15) and the smaller headings inside a card (13).
+    static var cardTitle: Font { serif(15) }
+    static var subtitle: Font { serif(13) }
     static var body: Font { .system(size: 13 * scale) }
     static var callout: Font { .system(size: 12 * scale) }
     static var caption: Font { .system(size: 10 * scale) }

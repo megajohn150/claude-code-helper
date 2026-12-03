@@ -164,7 +164,7 @@ struct LimitCard: View {
 
     var body: some View {
         Card {
-            Text(title).font(Theme.serif(15))
+            Text(title).font(Theme.cardTitle)
             if let percent = window.percent, large {
                 HStack(alignment: .center, spacing: 24) {
                     RingGauge(fraction: percent / 100, text: "\(Int(percent))%")
@@ -235,7 +235,7 @@ struct OverviewView: View {
                 let tips = Tips.now(model.snapshot, fiveHour: model.fiveHour, week: model.week, now: model.now)
                 if !tips.isEmpty {
                     Card {
-                        Text("What to do now").font(Theme.serif(15)).accessibilityAddTraits(.isHeader)
+                        Text("What to do now").font(Theme.cardTitle).accessibilityAddTraits(.isHeader)
                         ForEach(tips, id: \.self) { Text($0).font(Theme.callout) }
                     }
                 }
@@ -266,7 +266,7 @@ struct OverviewView: View {
         if live.isEmpty {
             if let session = model.latestSession { summary("Latest session", session) }
         } else {
-            Text("Live now").font(Theme.serif(15)).accessibilityAddTraits(.isHeader)
+            Text("Live now").font(Theme.cardTitle).accessibilityAddTraits(.isHeader)
             ForEach(live) { summary($0.state(now: model.now)!.rawValue.capitalized, $0) }
         }
     }
@@ -293,7 +293,7 @@ struct OverviewView: View {
 
     private func stat(_ title: String, _ value: Double, note: String? = nil) -> some View {
         Card {
-            Text(title).font(Theme.serif(13))
+            Text(title).font(Theme.subtitle)
             Text(value >= 10_000 ? Format.compactMoney(value) : Format.money(value)).font(Theme.mono(17, .semibold)).minimumScaleFactor(0.6).lineLimit(1)
             if let note { Text(note).font(Theme.caption).foregroundStyle(Theme.secondary).lineLimit(1) }
         }
@@ -301,7 +301,7 @@ struct OverviewView: View {
 
     private var savings: some View {
         Card {
-            Text("Saved this month").font(Theme.serif(13))
+            Text("Saved this month").font(Theme.subtitle)
             if let price = model.planPrice {
                 Text(Format.money(max(0, model.monthCost - price))).font(Theme.mono(17, .semibold)).foregroundStyle(Theme.accentText)
                     .minimumScaleFactor(0.6).lineLimit(1)
@@ -320,7 +320,7 @@ struct OverviewView: View {
     private func summaryCard(_ title: String, _ session: Session) -> some View {
         Card {
             HStack {
-                Text(title).font(Theme.serif(15))
+                Text(title).font(Theme.cardTitle)
                 Spacer()
                 Text((session.project as NSString).lastPathComponent).font(Theme.caption).foregroundStyle(Theme.secondary)
                 Image(systemName: "chevron.right").font(Theme.caption.weight(.bold)).foregroundStyle(Theme.secondary)
@@ -353,7 +353,7 @@ struct ProjectsView: View {
                     Button { open(project.id) } label: {
                         Card {
                             HStack {
-                                Text(project.name).font(Theme.serif(15))
+                                Text(project.name).font(Theme.cardTitle)
                                 Spacer()
                                 Text(Format.money(project.cost)).font(Theme.mono(15, .semibold))
                             }
@@ -527,7 +527,7 @@ struct SessionDetail: View {
                     }
                     Bar(fraction: session.cost > 0 ? cost / session.cost : 0, warns: false).accessibilityHidden(true)
                 }
-                Text("Messages, newest first").font(Theme.serif(15)).padding(.top, 8)
+                Text("Messages, newest first").font(Theme.cardTitle).padding(.top, 8)
                 ForEach(session.messages.reversed()) { message in
                     Card {
                         HStack(alignment: .firstTextBaseline) {
@@ -636,7 +636,7 @@ struct SettingsView: View {
 
     private func group(_ title: String, @ViewBuilder content: () -> some View) -> some View {
         Card {
-            Text(title).font(Theme.serif(15)).accessibilityAddTraits(.isHeader)
+            Text(title).font(Theme.cardTitle).accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 10) { content() }
         }
         .frame(maxWidth: 620)

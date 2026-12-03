@@ -96,7 +96,7 @@ struct ToolboxList: View {
             ForEach(showServers ? [] : groups.keys.sorted(), id: \.self) { plugin in
                 Card {
                     HStack {
-                        Text(plugin.isEmpty ? "Personal, project and built-in skills" : "Plugin: \(plugin)").font(Theme.serif(14))
+                        Text(plugin.isEmpty ? "Personal, project and built-in skills" : "Plugin: \(plugin)").font(Theme.cardTitle)
                         Spacer()
                         if let info = installed.plugins[plugin] {
                             Text("\(info.version) · \(info.enabled ? "enabled" : "disabled")").font(Theme.mono(11)).foregroundStyle(Theme.secondary)
@@ -149,7 +149,7 @@ struct ContextView: View {
             .sorted { $0.total > $1.total }
         let largest = groups.first?.total ?? 0
         Card {
-            Text("Measured").font(Theme.serif(15))
+            Text("Measured").font(Theme.cardTitle)
             line("At the first reply", Format.tokens(session.startContext))
             line("At the latest reply", Format.tokens(session.context))
         }
@@ -198,7 +198,7 @@ struct PluginsPanel: View {
             let unused = model.snapshot.unusedPlugins()
             if !unused.isEmpty {
                 Card {
-                    Text("Worth a look").font(Theme.serif(15))
+                    Text("Worth a look").font(Theme.cardTitle)
                     ForEach(unused, id: \.name) { item in
                         Text("\(item.name) adds about \(Format.tokens(item.tokens)) tokens to every session and was never used.").font(Theme.callout)
                     }
@@ -211,11 +211,11 @@ struct PluginsPanel: View {
                 let usage = model.snapshot.pluginUsage(plugin.name)
                 Card {
                     if let reason = plugin.locked {
-                        Text(plugin.name).font(Theme.serif(15))
+                        Text(plugin.name).font(Theme.cardTitle)
                         Text(reason).font(Theme.callout).foregroundStyle(Theme.secondary)
                     } else {
                         Toggle(isOn: Binding(get: { plugin.enabled }, set: { model.setPlugin(plugin, enabled: $0) })) {
-                            Text(plugin.name).font(Theme.serif(15))
+                            Text(plugin.name).font(Theme.cardTitle)
                         }
                     }
                     Text([plugin.id.hasSuffix("@synced") ? "from your claude.ai account" : plugin.id,

@@ -191,7 +191,7 @@ struct PillDetail: View {
 
     private var costs: some View {
         Card {
-            Text("Cost at API prices").font(Theme.serif(15))
+            Text("Cost at API prices").font(Theme.cardTitle)
             line("Today", Format.money(model.todayCost))
             line("This 5-hour window", Format.money(model.windowCost))
             line("This week", Format.money(model.weekCost))
@@ -203,7 +203,7 @@ struct PillDetail: View {
     @ViewBuilder private func latest(contextFirst: Bool) -> some View {
         if let session = model.latestSession {
             Card {
-                Text(contextFirst ? "Context of the latest session" : "Latest session").font(Theme.serif(15))
+                Text(contextFirst ? "Context of the latest session" : "Latest session").font(Theme.cardTitle)
                 Text(session.title).lineLimit(2)
                 Text((session.project as NSString).lastPathComponent).font(Theme.caption).foregroundStyle(Theme.secondary)
                 line("Context now", Format.tokens(session.context))
@@ -226,7 +226,7 @@ struct PillDetail: View {
             ForEach(live.prefix(6)) { session in
                 Card {
                     HStack {
-                        Text((session.state(now: model.now) ?? .idle).rawValue.capitalized).font(Theme.serif(15))
+                        Text((session.state(now: model.now) ?? .idle).rawValue.capitalized).font(Theme.cardTitle)
                         Spacer()
                         Text((session.project as NSString).lastPathComponent).font(Theme.caption).foregroundStyle(Theme.secondary)
                     }

@@ -158,7 +158,7 @@ struct ScheduleView: View {
 
     private func card(_ title: String, @ViewBuilder content: () -> some View) -> some View {
         Card {
-            Text(title).font(Theme.serif(15)).accessibilityAddTraits(.isHeader)
+            Text(title).font(Theme.cardTitle).accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 10) { content() }
         }
         .frame(maxWidth: 620)

@@ -29,7 +29,6 @@ Rules that apply to every item: English only in the app and the repository; use 
 
 ### Layout and design
 
-- **Consistent type and spacing (97), S.** Card titles are 13, 14 or 15 pt in different places; add size and spacing tokens to `Theme` and use them.
 - **Distinct page icons (98), S.** Report and Statistics look alike in the sidebar.
 - **After a switch (99), S.** After a plugin or skill switch, say "Applies to new sessions".
 

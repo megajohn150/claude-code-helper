@@ -52,7 +52,7 @@ struct StatisticsView: View {
                 Dropdown(label: "Session", selection: $picked, allTitle: "Current: the one working now, or the latest",
                          options: model.snapshot.sessions.map { ($0.id, "\(Format.date($0.end)) · \($0.title)") }, width: 420)
                 if let session {
-                    Text("\(session.title) · \((session.project as NSString).lastPathComponent)").font(Theme.serif(15)).lineLimit(2)
+                    Text("\(session.title) · \((session.project as NSString).lastPathComponent)").font(Theme.cardTitle).lineLimit(2)
                 }
             }
             if !one {
@@ -115,7 +115,7 @@ struct StatisticsView: View {
             if s.models.count > 1 {
                 detail("Together: " + tokens(s.models.reduce(into: Tokens()) { $0.add($1.tokens) }))
             }
-            Text("Who spent it").font(Theme.serif(13)).padding(.top, 6)
+            Text("Who spent it").font(Theme.subtitle).padding(.top, 6)
             ForEach([("Main conversation", s.cost - s.subagentCost - s.advisorCost), ("Subagents", s.subagentCost), ("Advisor", s.advisorCost)], id: \.0) { name, cost in
                 line(name, "\(Format.money(cost)) · \(percent(cost, s.cost))")
                 share(cost, s.cost)
@@ -193,7 +193,7 @@ struct StatisticsView: View {
             line("Largest", Format.tokens(s.peakContext))
             if let session {
                 let points = Array(session.messages.filter { $0.context > 0 }.enumerated())
-                Text("Growth, message by message").font(Theme.serif(13)).padding(.top, 6)
+                Text("Growth, message by message").font(Theme.subtitle).padding(.top, 6)
                 Chart(points, id: \.offset) { index, message in
                     LineMark(x: .value("Message", index + 1), y: .value("Context", message.context))
                     PointMark(x: .value("Message", index + 1), y: .value("Context", message.context))
@@ -213,7 +213,7 @@ struct StatisticsView: View {
                 .chartYAxis { axis { Format.tokens($0) } }
                 .frame(height: 160)
             }
-            Text("Where messages became expensive").font(Theme.serif(13)).padding(.top, 6)
+            Text("Where messages became expensive").font(Theme.subtitle).padding(.top, 6)
             let top = s.buckets.map { $0.messages > 0 ? $0.cost / Double($0.messages) : 0 }.max() ?? 0
             ForEach(s.buckets.filter { $0.messages > 0 }, id: \.label) { bucket in
                 let average = bucket.cost / Double(bucket.messages)
@@ -300,12 +300,12 @@ struct StatisticsView: View {
                      Format.money(s.edited.reduce(0) { $0 + $1.cost }))
                 detail("The amount is the cost of the messages that changed files.")
                 if !single {
-                    Text("By session").font(Theme.serif(13)).padding(.top, 6)
+                    Text("By session").font(Theme.subtitle).padding(.top, 6)
                     ForEach(s.edited.prefix(8), id: \.session.id) { item in
                         line(item.session.title, "\(item.files) files · \(Format.money(item.cost))")
                     }
                 }
-                Text("Most expensive files").font(Theme.serif(13)).padding(.top, 6)
+                Text("Most expensive files").font(Theme.subtitle).padding(.top, 6)
                 ForEach(s.files.prefix(single ? 25 : 10), id: \.path) { file in
                     line(file.path.split(separator: "/").suffix(2).joined(separator: "/"), "\(file.edits)× · \(Format.money(file.cost))")
                         .help(file.path)
@@ -326,14 +326,14 @@ struct StatisticsView: View {
 
     private func card(_ title: String, @ViewBuilder content: () -> some View) -> some View {
         Card {
-            Text(title).font(Theme.serif(15)).accessibilityAddTraits(.isHeader)
+            Text(title).font(Theme.cardTitle).accessibilityAddTraits(.isHeader)
             content()
         }
     }
 
     private func stat(_ title: String, _ value: String) -> some View {
         Card {
-            Text(title).font(Theme.serif(13))
+            Text(title).font(Theme.subtitle)
             Text(value).font(Theme.mono(20, .semibold)).minimumScaleFactor(0.6).lineLimit(1)
         }
     }
