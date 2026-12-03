@@ -90,6 +90,7 @@ struct MainView: View {
                         if item == .overview, model.menuData.waiting > 0 {
                             Spacer(minLength: 4)
                             Text("\(model.menuData.waiting) waiting").font(Theme.mono(11, .semibold)).foregroundStyle(Theme.accentText)
+                                .lineLimit(1).fixedSize()
                                 .padding(.horizontal, 7).padding(.vertical, 2).background(Theme.accent.opacity(0.18), in: Capsule())
                         }
                     }
