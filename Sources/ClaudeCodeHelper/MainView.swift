@@ -124,7 +124,7 @@ struct LimitCard: View {
                     .font(.callout).foregroundStyle(Theme.secondary)
             }
             if length == Limits.weekLength, let pace = Limits.pace(window, length: length, now: now) {
-                Text("\(Int(pace.gone * 100))% of the week gone · about \(Int(pace.perDay.rounded()))% a day left")
+                Text("\(Int(pace.gone * 100))% of the week gone · about \(Int(pace.perDay.rounded()))% a day, today included")
                     .font(.callout).foregroundStyle(Theme.secondary)
             }
             if let full = Limits.fullAt(window, length: length, now: now) {

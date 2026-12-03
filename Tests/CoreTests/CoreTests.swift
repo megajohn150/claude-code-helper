@@ -416,17 +416,23 @@ final class CoreTests: XCTestCase {
     }
 
     func testPace() throws {
-        let now = Date(timeIntervalSince1970: 1_800_000_000)
-        func pace(_ percent: Double?, left: TimeInterval, estimated: Bool = false) -> (gone: Double, perDay: Double)? {
-            Limits.pace(LimitWindow(percent: percent, resets: now + left, estimated: estimated), length: Limits.weekLength, now: now)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        func at(_ day: Int, _ hour: Int) -> Date { calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour))! }
+        func pace(_ percent: Double?, now: Date, resets: Date, estimated: Bool = false) -> (gone: Double, perDay: Double)? {
+            Limits.pace(LimitWindow(percent: percent, resets: resets, estimated: estimated), length: Limits.weekLength, now: now, calendar: calendar)
         }
-        let p = try XCTUnwrap(pace(60, left: 4 * 86400))
-        XCTAssertEqual(p.gone, 3.0 / 7, accuracy: 1e-9)
-        XCTAssertEqual(p.perDay, 10, accuracy: 1e-9)
-        XCTAssertNil(pace(nil, left: 86400), "no percent")
-        XCTAssertNil(pace(60, left: 86400, estimated: true))
-        XCTAssertNil(pace(60, left: 8 * 86400), "reset further away than the window")
-        XCTAssertEqual(try XCTUnwrap(pace(120, left: 86400)).perDay, 0, "never negative")
+        // Thursday morning, reset on Sunday evening: Thu, Fri, Sat and Sun share the 60% that is left.
+        let p = try XCTUnwrap(pace(40, now: at(3, 8), resets: at(6, 18)))
+        XCTAssertEqual(p.perDay, 15, accuracy: 1e-9)
+        XCTAssertEqual(p.gone, 1 - (3 * 24 + 10) / 168.0, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(pace(40, now: at(3, 23), resets: at(6, 18))).perDay, 15, accuracy: 1e-9, "today counts until midnight")
+        XCTAssertEqual(try XCTUnwrap(pace(40, now: at(3, 8), resets: at(7, 0))).perDay, 15, accuracy: 1e-9, "a reset at midnight does not count its own day")
+        XCTAssertEqual(try XCTUnwrap(pace(40, now: at(6, 8), resets: at(6, 18))).perDay, 60, accuracy: 1e-9, "last day")
+        XCTAssertNil(pace(nil, now: at(3, 8), resets: at(6, 18)), "no percent")
+        XCTAssertNil(pace(60, now: at(3, 8), resets: at(6, 18), estimated: true))
+        XCTAssertNil(pace(60, now: at(3, 8), resets: at(12, 18)), "reset further away than the window")
+        XCTAssertEqual(try XCTUnwrap(pace(120, now: at(3, 8), resets: at(6, 18))).perDay, 0, "never negative")
     }
 
     func testWorking() {
