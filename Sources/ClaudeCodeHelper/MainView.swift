@@ -176,7 +176,7 @@ struct LimitCard: View {
                 Text(window.estimated && length == Limits.session ? "no active window" : "–").font(Theme.mono(18))
             }
             if let resets = window.resets {
-                Text("\(window.estimated ? "resets about" : "resets") \(Format.date(resets))" + (window.percent == nil ? "" : " · \(Format.duration(resets.timeIntervalSince(now)))"))
+                Text("\(window.estimated ? "resets about" : "resets") \(Format.date(resets))" + (window.percent == nil || large ? "" : " · \(Format.duration(resets.timeIntervalSince(now)))"))
                     .font(.callout).foregroundStyle(Theme.secondary)
             }
             if length == Limits.weekLength, let gone = Limits.pace(window, length: length, now: now), let percent = window.percent {
@@ -194,6 +194,7 @@ struct LimitCard: View {
             if let full = Limits.fullAt(window, length: length, now: now) {
                 Text("At this pace full \(Format.date(full))").font(.callout.weight(.semibold)).foregroundStyle(Theme.danger)
             }
+            if large { Spacer(minLength: 0) }   // the cost line sits at the bottom of both cards
             Text("\(Format.money(cost)) \("at API prices")").font(Theme.mono(12)).foregroundStyle(Theme.accentText)
         }
     }

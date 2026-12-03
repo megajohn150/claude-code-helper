@@ -246,8 +246,8 @@ struct RingGauge: View {
             Circle().trim(from: 0, to: min(max(fraction, 0), 1))
                 .stroke(fraction >= 0.85 ? Theme.danger : Theme.accent, style: StrokeStyle(lineWidth: 12, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-            Text(text).font(Theme.mono(28, .semibold))
+            Text(text).font(Theme.mono(26, .semibold))
         }
-        .frame(width: 118, height: 118).padding(6)
+        .frame(width: 104, height: 104).padding(4)
     }
 }
