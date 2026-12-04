@@ -43,20 +43,28 @@ final class StatusBar: NSObject, NSPopoverDelegate {
     private func sync() {
         let model = AppModel.shared
         let list = wanted(model)
-        if list.map(\.pill) != items.map(\.pill) {
+        let config = model.menuBar
+        // Items are kept and only hidden or shown: removing and re-adding them made macOS drop their place in the bar
+        // (it lost the layout whenever another app added an item). They are rebuilt only when the chosen order changes.
+        let all: [Pill] = [.icon] + config.items.map { .figure($0.kind) }
+        if all != items.map(\.pill) {
             popover.performClose(nil)
             items.forEach { NSStatusBar.system.removeStatusItem($0.item) }
             items = []
             // The newest item sits leftmost, so create them right to left.
-            for entry in list.reversed() {
+            for pill in all.reversed() {
+                let name = "CCH-\(pill)"
+                UserDefaults.standard.removeObject(forKey: "NSStatusItem Preferred Position \(name)")   // a new order must not inherit an old place
                 let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+                item.autosaveName = name
                 item.button?.target = self
                 item.button?.action = #selector(clicked(_:))
                 item.button?.imagePosition = .imageOnly
-                items.insert((entry.pill, item), at: 0)
+                items.insert((pill, item), at: 0)
             }
         }
-        let config = model.menuBar
+        let shownPills = Set(list.map(\.pill))
+        for entry in items { entry.item.isVisible = shownPills.contains(entry.pill) }
         for (index, entry) in list.enumerated() {
             let last = index == list.count - 1
             let percent = model.fiveHour.percent
@@ -70,7 +78,7 @@ final class StatusBar: NSObject, NSPopoverDelegate {
             }
             .font(.system(size: 13)).foregroundStyle(red && entry.pill == .icon ? Color.red : .black).fixedSize()
             .padding(.leading, CGFloat(index == 0 ? config.left : 0)).padding(.trailing, CGFloat(last ? config.right : 0))
-            guard let button = items[index].item.button else { continue }
+            guard let button = items.first(where: { $0.pill == entry.pill })?.item.button else { continue }
             button.image = MenuBarContent.render(content, template: !(red && entry.pill == .icon))
             button.setAccessibilityLabel(entry.text ?? "Claude Code Helper")
         }
