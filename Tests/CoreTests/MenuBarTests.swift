@@ -106,3 +106,16 @@ final class MenuBarIconTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(MenuBarConfig.self, from: Data(json.utf8)).icon, .claude)
     }
 }
+
+final class WeekTodayTests: XCTestCase {
+    func testTodayShare() {
+        var data = MenuBarData(fiveHour: LimitWindow(percent: 1, resets: nil, estimated: false), week: LimitWindow(percent: 10, resets: nil, estimated: false),
+                               today: 0, month: 0, window: 0, weekCost: 0, latest: nil, working: 0, waiting: 0, now: Date(), day: (10, 16))
+        var config = MenuBarConfig(items: [.init(.weekToday, on: true, detail: .short)])
+        XCTAssertEqual(config.title(data), "10/16%")
+        config.set(.weekToday) { $0.detail = .full }
+        XCTAssertEqual(config.title(data), "Today 10/16% of the weekly limit")
+        data.day = nil
+        XCTAssertEqual(config.title(data), "")
+    }
+}

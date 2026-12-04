@@ -3,7 +3,7 @@ import Foundation
 /// What the menu bar item shows: which figures, in which order, how detailed, and the space around them.
 public struct MenuBarConfig: Codable, Equatable, Sendable {
     public enum Kind: String, Codable, CaseIterable, Sendable {
-        case fiveHourPercent, fiveHourReset, weekPercent, weekReset
+        case fiveHourPercent, fiveHourReset, weekPercent, weekReset, weekToday
         case todayCost, monthCost, windowCost, weekCost
         case sessionCost, context, activity
 
@@ -12,7 +12,7 @@ public struct MenuBarConfig: Codable, Equatable, Sendable {
         public var topic: Topic {
             switch self {
             case .fiveHourPercent, .fiveHourReset: .fiveHour
-            case .weekPercent, .weekReset: .week
+            case .weekPercent, .weekReset, .weekToday: .week
             case .todayCost, .monthCost, .windowCost, .weekCost: .cost
             case .sessionCost: .session
             case .context: .context
@@ -26,6 +26,7 @@ public struct MenuBarConfig: Codable, Equatable, Sendable {
             case .fiveHourReset: "5-hour limit resets in"
             case .weekPercent: "Weekly limit used"
             case .weekReset: "Weekly limit resets in"
+            case .weekToday: "Today's share of the weekly limit used"
             case .todayCost: "Cost today"
             case .monthCost: "Cost this month"
             case .windowCost: "Cost in this 5-hour window"
@@ -123,10 +124,12 @@ public struct MenuBarData: Sendable {
     public var latest: Session?
     public var working, waiting: Int
     public var now: Date
+    public var day: (used: Double, budget: Double)?   // today's share of the weekly limit, when known
     public init(fiveHour: LimitWindow, week: LimitWindow, today: Double, month: Double, window: Double, weekCost: Double,
-                latest: Session?, working: Int, waiting: Int, now: Date) {
+                latest: Session?, working: Int, waiting: Int, now: Date,
+                day: (used: Double, budget: Double)? = nil) {
         (self.fiveHour, self.week, self.today, self.month, self.window, self.weekCost) = (fiveHour, week, today, month, window, weekCost)
-        (self.latest, self.working, self.waiting, self.now) = (latest, working, waiting, now)
+        (self.latest, self.working, self.waiting, self.now, self.day) = (latest, working, waiting, now, day)
     }
 }
 
@@ -162,6 +165,10 @@ extension MenuBarConfig {
         switch item.kind {
         case .fiveHourPercent: return percent(d.fiveHour, ["5h", "5-hour"])
         case .weekPercent: return percent(d.week, ["Wk", "Week"])
+        case .weekToday:
+            guard let day = d.day else { return nil }
+            let value = "\(Int(day.used.rounded()))/\(Int(day.budget.rounded()))%"
+            return detail == .short ? value : detail == .normal ? "Day \(value)" : "Today \(value) of the weekly limit"
         case .fiveHourReset: return reset(d.fiveHour, "5-hour limit", clock: true)
         case .weekReset: return reset(d.week, "Week", clock: false)
         case .todayCost: return money(d.today, "Today")

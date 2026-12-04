@@ -267,7 +267,8 @@ final class AppModel: ObservableObject {
         let states = snapshot.sessions.compactMap { $0.state(now: now) }
         return MenuBarData(fiveHour: fiveHour, week: week, today: todayCost, month: monthCost, window: windowCost, weekCost: weekCost,
                            latest: latestSession, working: states.filter { $0 == .working }.count,
-                           waiting: states.filter { $0 == .waiting }.count, now: now)
+                           waiting: states.filter { $0 == .waiting }.count, now: now,
+                           day: week.percent.flatMap { weekBudget?.today(percent: $0) })
     }
     var menuTitle: String { menuBar.title(menuData) }
 
