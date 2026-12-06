@@ -62,6 +62,7 @@ final class AppModel: ObservableObject {
     private var awake: NSObjectProtocol?
 
     private var timer: Task<Void, Never>?
+    private var ticker: Task<Void, Never>?
     private var watcher: FolderWatcher?
     private let store: TranscriptStore
     private let accountURL: URL
@@ -90,18 +91,17 @@ final class AppModel: ObservableObject {
         let (wake, signal) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
         watcher = FolderWatcher(path: config.appendingPathComponent("projects").path) { signal.yield() }
         let poll = watcher == nil ? 15 : 30
-        timer = Task { [weak self] in
-            var first = true
+        // The poll feeds the same stream: cancelling a task that waits on an AsyncStream finishes the stream for good,
+        // and the loop then refreshed without pause at 100% CPU.
+        ticker = Task {
             while !Task.isCancelled {
-                await self?.refresh(force: first)
-                first = false
-                await withTaskGroup(of: Void.self) { group in
-                    group.addTask { try? await Task.sleep(for: .seconds(poll)) }
-                    group.addTask { var events = wake.makeAsyncIterator(); _ = await events.next() }
-                    await group.next()
-                    group.cancelAll()
-                }
+                try? await Task.sleep(for: .seconds(poll))
+                signal.yield()
             }
+        }
+        timer = Task { [weak self] in
+            await self?.refresh(force: true)
+            for await _ in wake { await self?.refresh() }
         }
     }
 
