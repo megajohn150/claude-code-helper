@@ -210,7 +210,7 @@ final class AppModel: ObservableObject {
         await Notifier.shared.deliver(alerts, switches: switches)
     }
 
-    /// At the chosen interval (10 minutes by default) at most, and only while the user has switched it on. Runs beside the refresh, which it must not delay.
+    /// At the chosen interval (10 minutes by default), every 90 seconds while a session is working, at most, and only while the user has switched it on. Runs beside the refresh, which it must not delay.
     private func askForLimits() {
         let defaults = UserDefaults.standard
         guard defaults.bool(forKey: Keys.liveLimits) else {
@@ -220,7 +220,9 @@ final class AppModel: ObservableObject {
             return
         }
         defaults.removeObject(forKey: Keys.liveSpent)
-        guard !asking, Date().timeIntervalSince(lastAsk) > Double(defaults.object(forKey: Keys.liveInterval) as? Int ?? 10) * 60 else { return }
+        var gap = Double(defaults.object(forKey: Keys.liveInterval) as? Int ?? 10) * 60
+        if snapshot.isWorking(now: Date()) { gap = min(gap, 90) }   // while a session writes the percentage moves fast
+        guard !asking, Date().timeIntervalSince(lastAsk) > gap else { return }
         guard let tool = Resume.tool() else {
             liveError = LiveLimits.Failure.noTool.message
             return
